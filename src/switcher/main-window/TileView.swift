@@ -586,6 +586,10 @@ class TileView: FlippedView {
         return .init(size: reserve ? window.size : window.icon?.size(), isIcon: !reserve)
     }
 
+    /// Room reserved under every desktop column. Without it the desktop with the most windows would have no free
+    /// area left at all, and a card could only be dropped on top of another card.
+    private static let dropStripHeight = CGFloat(26)
+
     static func gridMetrics(_ widthMax: CGFloat, _ height: CGFloat) -> TileGridLayout.Metrics {
         let insets = Appearance.edgeInsetsSize * 2
         let fixedWidth: CGFloat?
@@ -596,7 +600,8 @@ class TileView: FlippedView {
         }
         return .init(thumbnailLimit: thumbnailLimit(), minTileWidth: minThumbnailWidth(), fixedContentWidth: fixedWidth,
             horizontalInsets: insets, tileHeight: height, widthMax: widthMax, padding: Appearance.interCellPadding,
-            isLeftToRight: App.shared.userInterfaceLayoutDirection == .leftToRight, searchVisible: TilesView.isSearchModeOn)
+            isLeftToRight: App.shared.userInterfaceLayoutDirection == .leftToRight, searchVisible: TilesView.isSearchModeOn,
+            emptyColumnWidth: minThumbnailWidth(), dropStripHeight: Self.dropStripHeight)
     }
 
     private func getAccessibilityHelp(_ appName: String?, _ dockLabel: String?) -> String {

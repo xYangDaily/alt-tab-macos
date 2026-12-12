@@ -9,6 +9,10 @@ class TileOverView: FlippedView {
     weak var scrollView: ScrollView?
     var previousTarget: TileView?
     private var previousHoveredButton: TrafficLightButton?
+    /// Dashed outlines over the part of each desktop column that holds no card, so it reads as somewhere a card can
+    /// be dropped. Faint at rest, brighter for the length of a drag.
+    private var blankZoneLayers = [CAShapeLayer]()
+    private var isDraggingWindow = false
 
     var windowControlButtons: [TrafficLightButton] { [quitButton, closeButton, minimizeButton, maximizeButton] }
 
@@ -25,6 +29,41 @@ class TileOverView: FlippedView {
             addSubview(button)
             button.isHidden = true
         }
+    }
+
+    /// `frames` are this view's coordinates, one per desktop column that has cards but also has empty space below them.
+    func setBlankZones(_ frames: [CGRect]) {
+        while blankZoneLayers.count < frames.count {
+            let shape = noAnimation { CAShapeLayer() }
+            shape.lineDashPattern = [6, 5]
+            shape.lineWidth = 2
+            shape.fillColor = nil
+            layer!.addSublayer(shape)
+            blankZoneLayers.append(shape)
+        }
+        for (index, shape) in blankZoneLayers.enumerated() {
+            guard index < frames.count else {
+                shape.isHidden = true
+                continue
+            }
+            shape.isHidden = false
+            shape.frame = frames[index]
+            shape.path = CGPath(roundedRect: CGRect(origin: .zero, size: frames[index].size)
+                .insetBy(dx: 1, dy: 1), cornerWidth: Appearance.cellCornerRadius, cornerHeight: Appearance.cellCornerRadius,
+                transform: nil)
+        }
+        updateBlankZoneColor()
+    }
+
+    func setDraggingWindow(_ dragging: Bool) {
+        guard dragging != isDraggingWindow else { return }
+        isDraggingWindow = dragging
+        updateBlankZoneColor()
+    }
+
+    private func updateBlankZoneColor() {
+        let color = Appearance.highlightFocusedBorderColor.withAlphaComponent(isDraggingWindow ? 0.55 : 0.16)
+        for shape in blankZoneLayers { shape.strokeColor = color.cgColor }
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? {

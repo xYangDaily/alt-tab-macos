@@ -19,6 +19,12 @@ class TilesView {
     private(set) static var searchMode: SearchMode = .off
     static var rows = [[TileView]]()
     static var recycledViews = [TileView]()
+    /// One per desktop without windows, pooled like the tiles.
+    private static var spaceSlotViews = [SpaceSlotView]()
+    /// Every laid-out desktop column, cards or not, for resolving the Space under a drag.
+    private static var columnSpaceIds = [UInt64]()
+    private static var columnFrames = [CGRect]()
+    private static var blankColumnFrames = [CGRect?]()
     static var thumbnailsWidth = CGFloat(0.0)
     static var thumbnailsHeight = CGFloat(0.0)
     static var layoutCache = LayoutCache()
@@ -531,10 +537,10 @@ class TilesView {
                 sourceIndexesBySpace[fallback].append(sourceIndex)
             }
         }
-        let columns = spaces.indices.compactMap { index -> TileGridLayout.Column? in
-            let sourceIndexes = sourceIndexesBySpace[index]
-            guard !sourceIndexes.isEmpty else { return nil }
-            return TileGridLayout.Column(spaceId: spaces[index], sourceIndexes: sourceIndexes)
+        // A desktop with no window keeps its column: the grid draws an empty slot for it, which is where a card
+        // dragged out of another desktop is dropped.
+        let columns = spaces.indices.map { index in
+            TileGridLayout.Column(spaceId: spaces[index], sourceIndexes: sourceIndexesBySpace[index])
         }
         return GridItems(sources: sources, windowIndexes: windowIndexes, columns: columns)
     }
@@ -635,11 +641,16 @@ class TilesView {
             tile.view.rowPosition = rowPosition
             if Windows.list[tile.index].rowIndex == nil { Windows.list[tile.index].rowIndex = rowIndex }
         }
+        columnSpaceIds = plan.columnSpaceIds
+        columnFrames = plan.layout.columnFrames
+        blankColumnFrames = plan.blankColumnFrames
         let document = scrollView.documentView!
+        let slots = layoutSpaceSlots(plan)
+        thumbnailOverView.setBlankZones(plan.blankColumnFrames.compactMap { $0 })
+        let expected: [NSView] = slots + tiles.map { $0.view } + [thumbnailOverView]
         let current = document.subviews
-        if current.count != tiles.count + 1 || current.last !== thumbnailOverView ||
-            !zip(current, tiles).allSatisfy({ $0.0 === $0.1.view }) {
-            document.subviews = tiles.map { $0.view } + [thumbnailOverView]
+        if current.count != expected.count || !zip(current, expected).allSatisfy({ $0.0 === $0.1 }) {
+            document.subviews = expected
         }
         thumbnailOverView.scrollView = scrollView
         let docLayer = scrollView.documentView!.layer!
@@ -647,6 +658,49 @@ class TilesView {
             docLayer.insertSublayer(thumbnailUnderLayer, at: 0)
         }
         return true
+    }
+
+    /// Binds and places one slot per desktop column that has no window, hiding the pooled ones this layout does not
+    /// use. The slot spans the whole column so it is an easy target to drop a card on.
+    private static func layoutSpaceSlots(_ plan: TileGridLayout.Plan) -> [SpaceSlotView] {
+        let emptyColumns = plan.layout.columnFrames.indices.filter { plan.emptyColumns.indices.contains($0) && plan.emptyColumns[$0] }
+        while spaceSlotViews.count < emptyColumns.count { spaceSlotViews.append(SpaceSlotView()) }
+        for (position, view) in spaceSlotViews.enumerated() {
+            guard position < emptyColumns.count else {
+                view.isHidden = true
+                continue
+            }
+            let column = emptyColumns[position]
+            let spaceId = plan.columnSpaceIds[column]
+            view.isHidden = false
+            view.frame = plan.layout.columnFrames[column]
+            view.bind(spaceId: spaceId, number: Spaces.idsAndIndexes.first { $0.0 == spaceId }?.1 ?? column + 1)
+        }
+        return Array(spaceSlotViews.prefix(emptyColumns.count))
+    }
+
+    #if DEBUG
+    /// The slots currently on screen, for the `--qa-slots` diagnostic.
+    static var spaceSlotsForQa: [(spaceId: UInt64, frame: CGRect)] {
+        spaceSlotViews.filter { !$0.isHidden && $0.spaceId != nil }.map { ($0.spaceId!, $0.frame) }
+    }
+
+    /// The blank strip each desktop's column keeps below its cards.
+    static var blankZoneFramesForQa: [(spaceId: UInt64, frame: CGRect)] {
+        (0..<min(columnSpaceIds.count, blankColumnFrames.count)).compactMap { index in
+            guard let blank = blankColumnFrames[index] else { return nil }
+            return (columnSpaceIds[index], blank)
+        }
+    }
+    #endif
+
+    /// The Space the point falls in, in the overlay's coordinates: anywhere in a desktop's column counts, not just on
+    /// a card, so the blank space below the cards is as good a target as a card is.
+    static func spaceId(at location: CGPoint) -> UInt64? {
+        if let spaceId = columnSpaceIds.indices.first(where: { columnFrames.indices.contains($0) && columnFrames[$0].contains(location) }) {
+            return columnSpaceIds[spaceId]
+        }
+        return spaceSlotViews.first { !$0.isHidden && $0.superview != nil && $0.frame.contains(location) }?.spaceId
     }
 
     private static func layoutParentViews(_ plan: TileGridLayout.Plan, _ labelHeight: CGFloat) {

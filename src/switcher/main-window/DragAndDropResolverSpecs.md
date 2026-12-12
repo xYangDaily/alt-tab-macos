@@ -31,6 +31,13 @@ the global mouse tap must yield the drop's mouse-up (`passesThroughMouseUp`), an
   target change or once the pointer leaves the reset radius (`movedBeyondResetRadius`, inclusive at the
   radius); a sub-radius jitter within the same tile lets the running timer fire. A `nil` anchor (timer not
   armed yet) counts as "re-arm".
+- **Dragging a tile onto another Space** moves that window there through yabai (`yabai -m window <id> --space <n>`),
+  because macOS refuses every in-process Space move: measured on 26.7.3, `SLSMoveWindowsToManagedSpace` returns without
+  moving and `SLSSetWindowListWorkspace` answers `kCGErrorNotImplemented`. yabai is the only implementation that really
+  does it, since it runs a helper inside Dock. The gesture must travel at least 6 points and end on a tile of a
+  different Space, and a fullscreen window is left alone. A refused move logs yabai's own message and leaves the window
+  where it is — it refuses windows it holds no accessibility reference for ("could not locate the window to act on!"),
+  and says so when its daemon or scripting addition is missing.
 - **A drop opens files with the tile's app**, so it needs a target tile, that tile's window, the app's
   bundle URL, and at least one URL; a non-URL drag (text/image) or any missing piece is rejected (the drag
   snaps back).
@@ -68,3 +75,9 @@ Mirrors `DragAndDropResolverTests.swift` 1:1.
 - **testUseCaseDropOnTileConcludes** — the regression: the tap yields the up (down unseen), and a valid target drops.
 - **testUseCaseReleaseOnPaddingEndsDragWithoutOpening** — release on the padding / outside the panel: the up is yielded so the drag ends, but no target means nothing opens.
 - **testUseCaseAutoSelectTimerSurvivesJitterButRearmsOnMove** — jitter keeps the timer; a real move re-arms it.
+
+### F. Moving a window to another Space
+- **testWindowDragPastThresholdSelectsTargetSpace** — a deliberate drag onto a tile of another Space targets that Space.
+- **testWindowDragBelowThresholdStaysAClick** — a shorter gesture keeps its click meaning.
+- **testWindowDragWithinTheSameSpaceDoesNotMove** — dropping inside the tile's own Space is not a move.
+- **testWindowDragNeedsAMovableWindowAndBothSpaces** — a fullscreen window, or a missing source/target Space, rejects it.

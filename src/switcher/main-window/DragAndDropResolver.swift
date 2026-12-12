@@ -51,4 +51,18 @@ enum DragAndDropResolver {
     static func canDrop(hasTarget: Bool, hasWindow: Bool, hasAppBundleURL: Bool, urlCount: Int) -> Bool {
         hasTarget && hasWindow && hasAppBundleURL && urlCount > 0
     }
+
+    /// How far the pointer must travel with the button held on a tile before the gesture is a window drag rather than
+    /// a click. Below this, a slightly shaky click still selects the window.
+    static let windowDragThreshold = CGFloat(6)
+
+    /// The Space a release moves the pressed window into: the Space of the tile it was released on, when that is a
+    /// different Space and the window can be moved at all. `nil` means "not a Space move" and the release falls through
+    /// to the usual click handling.
+    static func destinationSpace(sourceSpaceId: UInt64?, targetSpaceId: UInt64?, dragDistance: CGFloat,
+                                 canMoveWindow: Bool) -> UInt64? {
+        guard canMoveWindow, dragDistance >= windowDragThreshold,
+              let sourceSpaceId, let targetSpaceId, sourceSpaceId != targetSpaceId else { return nil }
+        return targetSpaceId
+    }
 }

@@ -15,6 +15,8 @@ class CursorEvents {
     private static var shouldBeEnabled: Bool!
     private static var mouseDownTarget: NSView?
     private static weak var mouseDownWindow: Window?
+    private static var mouseDownPoint: CGPoint?
+    private static weak var windowDragHoverTarget: TileView?
     private static var mouseDownInsideSearchField = false
     private static var searchHintClick = SearchDiscoveryPolicy.Click()
     /// true once the tap has observed a leftMouseDown since the switcher showed (reset per gesture and on
@@ -29,6 +31,7 @@ class CursorEvents {
         if let moveTap { CGEvent.tapEnable(tap: moveTap, enable: enabled) }
         if enabled {
             sawLeftMouseDown = false // fresh session: a drag in flight when we show has no down we saw
+            resetWindowDragState()
             searchHintClick = SearchDiscoveryPolicy.Click()
         }
         if let eventTap {
@@ -44,7 +47,7 @@ class CursorEvents {
     }
 
     static func observe() {
-        let eventMask = [CGEventType.leftMouseDown, CGEventType.leftMouseUp, CGEventType.rightMouseDown, CGEventType.rightMouseUp, CGEventType.otherMouseDown, CGEventType.otherMouseUp].reduce(CGEventMask(0), { $0 | (1 << $1.rawValue) })
+        let eventMask = [CGEventType.leftMouseDown, CGEventType.leftMouseUp, CGEventType.leftMouseDragged, CGEventType.rightMouseDown, CGEventType.rightMouseUp, CGEventType.otherMouseDown, CGEventType.otherMouseUp].reduce(CGEventMask(0), { $0 | (1 << $1.rawValue) })
         eventTap = CGEvent.createRequiredTap(control: "mouse",
             tap: .cgSessionEventTap,
             options: .defaultTap,
@@ -65,6 +68,7 @@ class CursorEvents {
         switch type {
             case .leftMouseDown: return handleLeftMouseDown(cgEvent)
             case .leftMouseUp: return handleLeftMouseUp(cgEvent)
+            case .leftMouseDragged: return handleLeftMouseDragged(cgEvent)
             case .rightMouseDown, .rightMouseUp: return handleRightClick(cgEvent)
             case .otherMouseDown: return handleOtherMouseDown(cgEvent)
             case .otherMouseUp: return handleOtherMouseUp(cgEvent)
@@ -78,8 +82,10 @@ class CursorEvents {
     private static func handleLeftMouseDown(_ cgEvent: CGEvent) -> Unmanaged<CGEvent>? {
         sawLeftMouseDown = true // this gesture's down is ours; its up is a click, not a foreign drop
         let screenPoint = cgEvent.unflippedLocation
+        mouseDownPoint = screenPoint
         mouseDownTarget = nil
         mouseDownWindow = nil
+        windowDragHoverTarget = nil
         if searchHintClick.begin(inside: SearchDiscoveryHint.shared.contains(screenPoint)) {
             mouseDownInsideSearchField = false
             return Unmanaged.passUnretained(cgEvent)
@@ -102,6 +108,7 @@ class CursorEvents {
     }
 
     private static func handleLeftMouseUp(_ cgEvent: CGEvent) -> Unmanaged<CGEvent>? {
+        defer { resetWindowDragState() }
         let sawDown = sawLeftMouseDown
         sawLeftMouseDown = false
         let screenPoint = cgEvent.unflippedLocation
@@ -127,6 +134,7 @@ class CursorEvents {
             mouseDownTarget = nil
             return nil
         }
+        if moveWindowToSpace(at: screenPoint) { return nil }
         let downTarget = mouseDownTarget
         mouseDownTarget = nil
         let overlay = TilesView.thumbnailOverView
@@ -140,6 +148,65 @@ class CursorEvents {
             return nil
         }
         return nil
+    }
+
+    /// A tile dragged past `DragAndDropResolver.windowDragThreshold` follows the pointer, so the tile under the cursor
+    /// is already highlighted when the button is released.
+    private static func handleLeftMouseDragged(_ cgEvent: CGEvent) -> Unmanaged<CGEvent>? {
+        guard sawLeftMouseDown, let tile = mouseDownTarget as? TileView, let window = mouseDownWindow,
+              tile.window_ === window else { return Unmanaged.passUnretained(cgEvent) }
+        let point = cgEvent.unflippedLocation
+        guard dragDistance(point) >= DragAndDropResolver.windowDragThreshold else { return nil }
+        TilesView.thumbnailOverView.setDraggingWindow(true)
+        let target = tileUnder(point)
+        guard target !== windowDragHoverTarget else { return nil }
+        windowDragHoverTarget = target
+        // The tap swallowed the tile's down; keep the rest of its gesture out of AppKit as well.
+        TilesView.thumbnailOverView.updateHover(at: point)
+        return nil
+    }
+
+    /// A release over a tile of another Space moves the pressed window there. Returns false for anything that is not a
+    /// Space move, so the release keeps its click meaning.
+    private static func moveWindowToSpace(at screenPoint: CGPoint) -> Bool {
+        guard let source = mouseDownTarget as? TileView, let window = source.window_,
+              window === mouseDownWindow, let wid = window.cgWindowId else { return false }
+        guard let destination = DragAndDropResolver.destinationSpace(sourceSpaceId: source.spaceId,
+            targetSpaceId: spaceIdUnder(screenPoint), dragDistance: dragDistance(screenPoint),
+            canMoveWindow: !window.isFullscreen),
+              let destinationIndex = Spaces.idsAndIndexes.first(where: { $0.0 == destination })?.1 else { return false }
+        // macOS keeps a tab group on one Space, so moving the drawn window carries its tabs along.
+        YabaiBridge.moveWindow(wid, toSpaceIndex: destinationIndex) { moved, message in
+            guard !moved else { return }
+            Logger.error { "could not move window \(window.title) to Space \(destinationIndex): \(message)" }
+        }
+        return true
+    }
+
+    private static func tileUnder(_ screenPoint: CGPoint) -> TileView? {
+        let overlay = TilesView.thumbnailOverView
+        return overlay.findTarget(overlay.convert(TilesPanel.shared.convertPoint(fromScreen: screenPoint), from: nil))
+    }
+
+    /// The Space under the pointer: its card's column anywhere, including the blank part below the cards and the slot
+    /// drawn for a desktop with no window at all.
+    private static func spaceIdUnder(_ screenPoint: CGPoint) -> UInt64? {
+        if let tile = tileUnder(screenPoint) { return tile.spaceId }
+        let overlay = TilesView.thumbnailOverView
+        return TilesView.spaceId(at: overlay.convert(TilesPanel.shared.convertPoint(fromScreen: screenPoint), from: nil))
+    }
+
+    private static func dragDistance(_ point: CGPoint) -> CGFloat {
+        guard let mouseDownPoint else { return 0 }
+        return hypot(point.x - mouseDownPoint.x, point.y - mouseDownPoint.y)
+    }
+
+    private static func resetWindowDragState() {
+        TilesView.thumbnailOverView.setDraggingWindow(false)
+        mouseDownTarget = nil
+        mouseDownWindow = nil
+        mouseDownPoint = nil
+        windowDragHoverTarget = nil
     }
 
     private static func handleRightClick(_ cgEvent: CGEvent) -> Unmanaged<CGEvent>? {

@@ -297,6 +297,91 @@ final class TileGridLayoutTests: XCTestCase {
         XCTAssertFalse(plan.matches(sources, metrics, columns: columns.reversed().map { $0 }))
     }
 
+    /// A desktop with no window keeps its column when a slot width is reserved, so it can be seen (and used as a drop
+    /// target) instead of vanishing from the grid.
+    func testEmptyDesktopKeepsItsColumnWhenASlotWidthIsReserved() {
+        let sources = (0..<2).map { _ in TileGridLayout.Source(size: CGSize(width: 40, height: 50), isIcon: false) }
+        var metrics = TileGridLayout.Metrics(thumbnailLimit: CGSize(width: 100, height: 100), minTileWidth: 40,
+            fixedContentWidth: 40, horizontalInsets: 0, tileHeight: 50, widthMax: 200, padding: 5, isLeftToRight: true)
+        metrics.emptyColumnWidth = 40
+        let columns = [
+            TileGridLayout.Column(spaceId: 10, sourceIndexes: [0]),
+            TileGridLayout.Column(spaceId: 15, sourceIndexes: []),
+            TileGridLayout.Column(spaceId: 20, sourceIndexes: [1]),
+        ]
+        let plan = TileGridLayout.Plan(sources, metrics, columns: columns)
+        XCTAssertEqual(plan.columnSpaceIds, [10, 15, 20])
+        XCTAssertEqual(plan.emptyColumns, [false, true, false])
+        XCTAssertEqual(plan.cellSpaceIds, [10, 20])
+        XCTAssertEqual(plan.layout.columnFrames.map(\.origin.x), [5, 50, 95])
+        XCTAssertEqual(plan.layout.columnFrames.map(\.width), [40, 40, 40])
+        XCTAssertEqual(plan.layout.origins, [CGPoint(x: 5, y: 5), CGPoint(x: 95, y: 5)])
+        XCTAssertEqual(plan.layout.maxX, 140)
+    }
+
+    /// The slot takes no room unless a width is reserved for it, which is what keeps a windows-only layout unchanged.
+    func testEmptyDesktopIsDroppedWithoutASlotWidth() {
+        let sources = (0..<2).map { _ in TileGridLayout.Source(size: CGSize(width: 40, height: 50), isIcon: false) }
+        let metrics = TileGridLayout.Metrics(thumbnailLimit: CGSize(width: 100, height: 100), minTileWidth: 40,
+            fixedContentWidth: 40, horizontalInsets: 0, tileHeight: 50, widthMax: 200, padding: 5, isLeftToRight: true)
+        let columns = [
+            TileGridLayout.Column(spaceId: 10, sourceIndexes: [0]),
+            TileGridLayout.Column(spaceId: 15, sourceIndexes: []),
+            TileGridLayout.Column(spaceId: 20, sourceIndexes: [1]),
+        ]
+        let plan = TileGridLayout.Plan(sources, metrics, columns: columns)
+        XCTAssertEqual(plan.columnSpaceIds, [10, 20])
+        XCTAssertEqual(plan.emptyColumns, [false, false])
+        XCTAssertEqual(plan.layout.origins, [CGPoint(x: 5, y: 5), CGPoint(x: 50, y: 5)])
+    }
+
+    /// A shorter column reports the strip below its last card, which is the part of that desktop a card can still be
+    /// dropped on. A column with no card reports nothing: its whole area is the slot.
+    func testBlankStripIsReportedBelowTheCardsOfAShorterColumn() {
+        let sources = (0..<3).map { _ in TileGridLayout.Source(size: CGSize(width: 40, height: 50), isIcon: false) }
+        var metrics = TileGridLayout.Metrics(thumbnailLimit: CGSize(width: 100, height: 100), minTileWidth: 40,
+            fixedContentWidth: 40, horizontalInsets: 0, tileHeight: 50, widthMax: 200, padding: 5, isLeftToRight: true)
+        metrics.emptyColumnWidth = 40
+        let columns = [
+            TileGridLayout.Column(spaceId: 10, sourceIndexes: [0, 1]),
+            TileGridLayout.Column(spaceId: 15, sourceIndexes: []),
+            TileGridLayout.Column(spaceId: 20, sourceIndexes: [2]),
+        ]
+        let plan = TileGridLayout.Plan(sources, metrics, columns: columns)
+        XCTAssertEqual(plan.layout.columnFrames, [
+            CGRect(x: 5, y: 5, width: 40, height: 105),
+            CGRect(x: 50, y: 5, width: 40, height: 105),
+            CGRect(x: 95, y: 5, width: 40, height: 105),
+        ])
+        XCTAssertEqual(plan.blankColumnFrames, [nil, nil, CGRect(x: 95, y: 55, width: 40, height: 55)])
+    }
+
+    /// Every column keeps the reserved strip, including the tallest one, so no desktop is ever left without a flat
+    /// area a card can be dropped on.
+    func testEveryColumnKeepsTheReservedDropStrip() {
+        let sources = (0..<4).map { _ in TileGridLayout.Source(size: CGSize(width: 40, height: 50), isIcon: false) }
+        var metrics = TileGridLayout.Metrics(thumbnailLimit: CGSize(width: 100, height: 100), minTileWidth: 40,
+            fixedContentWidth: 40, horizontalInsets: 0, tileHeight: 50, widthMax: 200, padding: 5, isLeftToRight: true)
+        metrics.emptyColumnWidth = 40
+        metrics.dropStripHeight = 26
+        let columns = [
+            TileGridLayout.Column(spaceId: 10, sourceIndexes: [0, 1]),
+            TileGridLayout.Column(spaceId: 20, sourceIndexes: [2]),
+        ]
+        let plan = TileGridLayout.Plan(sources, metrics, columns: columns)
+        // 2 rows of 50 + 5 -> the last card's bottom edge is at 110, then the reserved strip.
+        XCTAssertEqual(plan.layout.maxY, 141)
+        XCTAssertEqual(plan.layout.columnFrames, [
+            CGRect(x: 5, y: 5, width: 40, height: 131),
+            CGRect(x: 50, y: 5, width: 40, height: 131),
+        ])
+        // The tallest column keeps exactly the reserved strip; the shorter one also covers its empty row.
+        XCTAssertEqual(plan.blankColumnFrames, [
+            CGRect(x: 5, y: 110, width: 40, height: 26),
+            CGRect(x: 50, y: 55, width: 40, height: 81),
+        ])
+    }
+
     /// Each desktop column uses its widest tile, centers narrower tiles, and mirrors desktop order in RTL.
     func testDesktopColumnsUseTheirWidestTileAndMirrorInRtl() {
         let columns = [[40, 80], [60]] as [[CGFloat]]

@@ -121,13 +121,26 @@ Coverage spans the grid, tile presentation and the actual AppKit panel.
 
 ### H. Desktop columns
 
-- **One column per nonempty desktop**, in `Spaces.idsAndIndexes` order after the active space/screen
-  preferences filter them. Windows retain their current configured order within each column; windows
-  belonging to several desktops are repeated, while empty desktop columns are omitted.
+- **One column per desktop**, in `Spaces.idsAndIndexes` order after the active space/screen preferences filter them.
+  Windows retain their current configured order within each column; windows belonging to several desktops are repeated.
+  A desktop with no window is kept only when `emptyColumnWidth` reserves room for it — the switcher does that, so an
+  empty desktop stays visible and can receive a card dragged from another one; without a reserved width it is omitted.
 - Each column stacks cells vertically, centers narrower cells within its widest cell, and contributes one
   cell to each navigation row it reaches. RTL mirrors the desktop columns. Overflow scrolls horizontally,
-  and selection/navigation keep the chosen desktop identity when a window is repeated.
+  and selection/navigation keep the chosen desktop identity when a window is repeated. `columnFrames` reports every
+  column's outline and `emptyColumns` which of them has no window, so the shell can draw a slot and resolve the Space
+  under any point of a column; `blankColumnFrames` reports the strip below a column's last card, which is the same
+  Space and is marked so the user knows a card can be dropped there too. `dropStripHeight` reserves that strip under
+  every column, so even the desktop with the most windows keeps a flat area — without it that desktop's column would
+  end at its last card and the only drop target would be another card.
 - **testDesktopColumnsGroupAndRepeatWindows** — source indexes repeat across ordered desktop columns and
   produce vertically stacked cells with horizontal navigation rows; an empty column adds no cells.
 - **testDesktopColumnsUseTheirWidestTileAndMirrorInRtl** — each column uses its widest tile, centers narrower
   cells, and mirrors the desktop order in RTL.
+- **testEmptyDesktopKeepsItsColumnWhenASlotWidthIsReserved** — with `emptyColumnWidth` set, a desktop with no window
+  keeps a full-width column, is flagged in `emptyColumns`, and pushes the following columns right.
+- **testEmptyDesktopIsDroppedWithoutASlotWidth** — with the default 0, such a desktop takes no room at all.
+- **testBlankStripIsReportedBelowTheCardsOfAShorterColumn** — a column shorter than the tallest reports the strip below
+  its last card in `blankColumnFrames`; a column with no card reports nothing, since its whole area is the slot.
+- **testEveryColumnKeepsTheReservedDropStrip** — with `dropStripHeight` reserved, the tallest column still reports a
+  strip of exactly that height in `blankColumnFrames`, so no desktop is left without a flat drop area.

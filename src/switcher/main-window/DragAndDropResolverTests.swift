@@ -115,6 +115,32 @@ final class DragAndDropResolverTests: XCTestCase {
         XCTAssertFalse(DragAndDropResolver.canDrop(hasTarget: false, hasWindow: false, hasAppBundleURL: false, urlCount: 1))
     }
 
+    // MARK: - F. Moving a window to another Space
+
+    func testWindowDragPastThresholdSelectsTargetSpace() {
+        XCTAssertEqual(DragAndDropResolver.destinationSpace(sourceSpaceId: 1, targetSpaceId: 2,
+            dragDistance: DragAndDropResolver.windowDragThreshold, canMoveWindow: true), 2)
+    }
+
+    func testWindowDragBelowThresholdStaysAClick() {
+        XCTAssertNil(DragAndDropResolver.destinationSpace(sourceSpaceId: 1, targetSpaceId: 2,
+            dragDistance: DragAndDropResolver.windowDragThreshold - 1, canMoveWindow: true))
+    }
+
+    func testWindowDragWithinTheSameSpaceDoesNotMove() {
+        XCTAssertNil(DragAndDropResolver.destinationSpace(sourceSpaceId: 1, targetSpaceId: 1,
+            dragDistance: DragAndDropResolver.windowDragThreshold, canMoveWindow: true))
+    }
+
+    func testWindowDragNeedsAMovableWindowAndBothSpaces() {
+        XCTAssertNil(DragAndDropResolver.destinationSpace(sourceSpaceId: 1, targetSpaceId: 2,
+            dragDistance: DragAndDropResolver.windowDragThreshold, canMoveWindow: false))
+        XCTAssertNil(DragAndDropResolver.destinationSpace(sourceSpaceId: nil, targetSpaceId: 2,
+            dragDistance: DragAndDropResolver.windowDragThreshold, canMoveWindow: true))
+        XCTAssertNil(DragAndDropResolver.destinationSpace(sourceSpaceId: 1, targetSpaceId: nil,
+            dragDistance: DragAndDropResolver.windowDragThreshold, canMoveWindow: true))
+    }
+
     func testUseCaseAutoSelectTimerSurvivesJitterButRearmsOnMove() {
         // dragging always runs the timer (no preference gate, unlike hover); jitter keeps it, a real move re-arms
         XCTAssertEqual(DragAndDropResolver.dragOver(hasTarget: true, pastDeadzone: true, targetChanged: false, movedBeyondResetRadius: false), .track(restartTimer: false))

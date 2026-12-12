@@ -65,6 +65,13 @@ class CliServer {
 
     // main.sync is safe here: the main thread never synchronously waits on the CLI thread
     static func executeCommandAndSendReponse(_ rawValue: String) -> Codable {
+        #if DEBUG
+        // Runs off-main like the rest of the process-spawning diagnostics, and answers with the outcome so a test can
+        // tell "yabai moved it" from "there is no yabai here".
+        if rawValue.hasPrefix("--qa-yabai-move=") {
+            return qaYabaiMove(String(rawValue.dropFirst("--qa-yabai-move=".count)))
+        }
+        #endif
         var output: Codable = ""
         DispatchQueue.main.sync {
             output = executeCommandAndSendReponse_(rawValue)
@@ -105,6 +112,9 @@ class CliServer {
         #if DEBUG
         if rawValue == "--qa-state" {
             return qaState()
+        }
+        if rawValue == "--qa-slots" {
+            return spaceSlots()
         }
         if let reply = QaLifecycle.command(rawValue) { return reply }
         if rawValue.hasPrefix("--qa-defer-repaints=") {
@@ -383,6 +393,54 @@ class CliServer {
             rowCount: TilesView.rows.filter { !$0.isEmpty }.count)
     }
 
+    private struct QaSpaceSlot: Codable {
+        var spaceId: UInt64
+        var frame: CGRect
+    }
+
+    private struct QaSpaceSlots: Codable {
+        /// Desktops with no window, drawn as a dashed slot.
+        var slots: [QaSpaceSlot]
+        /// The part of a desktop's column below its cards: also a drop target for that desktop.
+        var blankZones: [QaSpaceSlot]
+        /// What a drop in the middle of each blank zone would target. It must match that zone's own `spaceId`.
+        var blankZoneTargets: [UInt64?]
+    }
+
+    /// Where the empty-desktop slots and the blank column areas were laid out, so a test can confirm both are shown
+    /// and hit-testable without a screenshot.
+    private static func spaceSlots() -> QaSpaceSlots {
+        QaSpaceSlots(
+            slots: TilesView.spaceSlotsForQa.map { QaSpaceSlot(spaceId: $0.spaceId, frame: $0.frame) },
+            blankZones: TilesView.blankZoneFramesForQa.map { QaSpaceSlot(spaceId: $0.spaceId, frame: $0.frame) },
+            // The Space each blank zone resolves to, i.e. where a card dropped in the middle of it would land.
+            blankZoneTargets: TilesView.blankZoneFramesForQa.map {
+                TilesView.spaceId(at: CGPoint(x: $0.frame.midX, y: $0.frame.midY))
+            })
+    }
+
+    private struct QaYabaiMove: Codable {
+        var wid: CGWindowID
+        var space: Int
+        var moved: Bool
+        var output: String
+    }
+
+    private static func qaYabaiMove(_ argument: String) -> Codable {
+        let parts = argument.split(separator: ":")
+        guard parts.count == 2, let wid = CGWindowID(parts[0]), let space = Int(parts[1]) else { return error }
+        let done = DispatchSemaphore(value: 0)
+        var moved = false
+        var output = ""
+        YabaiBridge.moveWindow(wid, toSpaceIndex: space) { succeeded, message in
+            moved = succeeded
+            output = message
+            done.signal()
+        }
+        _ = done.wait(timeout: .now() + 5)
+        return QaYabaiMove(wid: wid, space: space, moved: moved, output: output)
+    }
+
     private struct QaLayout: Codable {
         var labelHeight: CGFloat
         var thumbnailsWidth: CGFloat
@@ -595,7 +653,8 @@ class CliClient {
                 return args[1]
             }
             #if DEBUG
-            if args[1] == "--qa-state" || args[1] == "--qa-telemetry" || args[1].hasPrefix("--qa-mark=") {
+            if args[1] == "--qa-state" || args[1] == "--qa-slots" || args[1] == "--qa-telemetry" || args[1].hasPrefix("--qa-mark=")
+                || args[1].hasPrefix("--qa-yabai-move=") {
                 return args[1]
             }
             #endif
