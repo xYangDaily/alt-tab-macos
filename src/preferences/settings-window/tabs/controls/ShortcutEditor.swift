@@ -293,6 +293,7 @@ final class FilteringPane {
     // time to populate the search index even before the pane has been built lazily).
     private static let labelApps = NSLocalizedString("Show windows from applications", comment: "")
     private static let labelSpaces = NSLocalizedString("Show windows from Spaces", comment: "")
+    private static let labelCycleScope = NSLocalizedString("Cycle windows within", comment: "")
     private static let labelScreens = NSLocalizedString("Show windows from screens", comment: "")
     private static let labelMinimized = NSLocalizedString("Show minimized windows", comment: "")
     private static let labelHidden = NSLocalizedString("Show hidden windows", comment: "")
@@ -305,16 +306,18 @@ final class FilteringPane {
     /// before the pane is constructed (the user-facing button to switch to this tab still lights
     /// up; clicking it triggers the lazy build, after which in-pane highlights work normally).
     static let searchableStrings: [String] = [
-        labelApps, labelSpaces, labelScreens,
+        labelApps, labelSpaces, labelCycleScope, labelScreens,
         labelMinimized, labelHidden, labelFullscreen, labelWindowless,
     ] + AppsToShowPreference.allCases.map { $0.localizedString }
       + SpacesToShowPreference.allCases.map { $0.localizedString }
+      + WindowCycleScopePreference.allCases.map { $0.localizedString }
       + ScreensToShowPreference.allCases.map { $0.localizedString }
       + ShowHowPreference.allCases.map { $0.localizedString }
 
     let view: NSView
     private let appsToShow: ShortcutBoundDropdown
     private let spacesToShow: ShortcutBoundDropdown
+    private let cycleScope: ShortcutBoundDropdown
     private let screensToShow: ShortcutBoundDropdown
     private let showMinimized: ShortcutBoundDropdown
     private let showHidden: ShortcutBoundDropdown
@@ -324,6 +327,7 @@ final class FilteringPane {
     init(width: CGFloat) {
         appsToShow = ShortcutBoundDropdown(baseName: "appsToShow", cases: AppsToShowPreference.allCases)
         spacesToShow = ShortcutBoundDropdown(baseName: "spacesToShow", cases: SpacesToShowPreference.allCases)
+        cycleScope = ShortcutBoundDropdown(baseName: "cycleScope", cases: WindowCycleScopePreference.allCases)
         screensToShow = ShortcutBoundDropdown(baseName: "screensToShow", cases: ScreensToShowPreference.allCases)
         showMinimized = ShortcutBoundDropdown(baseName: "showMinimizedWindows", cases: ShowHowPreference.allCases)
         showHidden = ShortcutBoundDropdown(baseName: "showHiddenWindows", cases: ShowHowPreference.allCases)
@@ -333,6 +337,7 @@ final class FilteringPane {
         let table = TableGroupView(width: width)
         table.addRow(leftViews: [TableGroupView.makeText(Self.labelApps)], rightViews: [appsToShow])
         table.addRow(leftViews: [TableGroupView.makeText(Self.labelSpaces)], rightViews: [spacesToShow])
+        table.addRow(leftViews: [TableGroupView.makeText(Self.labelCycleScope)], rightViews: [cycleScope])
         table.addRow(leftViews: [TableGroupView.makeText(Self.labelScreens)], rightViews: [screensToShow])
         table.addRow(TableGroupView.Row(leftTitle: Self.labelMinimized, rightViews: [showMinimized]))
         table.addRow(TableGroupView.Row(leftTitle: Self.labelHidden, rightViews: [showHidden]))
@@ -344,6 +349,7 @@ final class FilteringPane {
     func bind(toShortcut index: Int) {
         appsToShow.bind(toShortcut: index)
         spacesToShow.bind(toShortcut: index)
+        cycleScope.bind(toShortcut: index)
         screensToShow.bind(toShortcut: index)
         showMinimized.bind(toShortcut: index)
         showHidden.bind(toShortcut: index)

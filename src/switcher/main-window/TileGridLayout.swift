@@ -12,6 +12,11 @@ enum TileGridLayout {
         let isIcon: Bool
     }
 
+    struct Column: Equatable {
+        let spaceId: UInt64
+        let sourceIndexes: [Int]
+    }
+
     struct Metrics: Equatable {
         let thumbnailLimit: CGSize
         let minTileWidth: CGFloat
@@ -27,35 +32,55 @@ enum TileGridLayout {
     struct Plan {
         let sources: [Source]
         let metrics: Metrics
+        let columns: [Column]?
+        let cellSourceIndexes: [Int]
+        let cellSpaceIds: [UInt64?]
         let thumbnailSizes: [CGSize]
         let widths: [CGFloat]
         let layout: Result
         let viewportWidth: CGFloat
 
-        init(_ sources: [Source], _ metrics: Metrics) {
+        init(_ sources: [Source], _ metrics: Metrics, columns: [Column]? = nil) {
             self.sources = sources
             self.metrics = metrics
-            let sizes = sources.map { TileGridLayout.thumbnailSize($0, limit: metrics.thumbnailLimit) }
-            thumbnailSizes = sizes
-            let tileWidths = sizes.map {
+            self.columns = columns
+            let sourceSizes = sources.map { TileGridLayout.thumbnailSize($0, limit: metrics.thumbnailLimit) }
+            let sourceWidths = sourceSizes.map {
                 max(((metrics.fixedContentWidth ?? $0.width) + metrics.horizontalInsets).rounded(), metrics.minTileWidth).rounded()
             }
-            widths = tileWidths
-            var grid = compute(Input(widths: tileWidths, tileHeight: metrics.tileHeight, widthMax: metrics.widthMax,
-                padding: metrics.padding, isLeftToRight: metrics.isLeftToRight))
-            let minimum = (metrics.searchVisible || widths.isEmpty) ? min(metrics.widthMax, 320) : 0
+            let cellSourceIndexes = columns?.flatMap(\.sourceIndexes) ?? Array(sources.indices)
+            self.cellSourceIndexes = cellSourceIndexes
+            cellSpaceIds = columns?.flatMap { column in Array(repeating: Optional(column.spaceId), count: column.sourceIndexes.count) }
+                ?? Array(repeating: nil, count: sources.count)
+            thumbnailSizes = cellSourceIndexes.map { sourceSizes[$0] }
+            let cellWidths = cellSourceIndexes.map { sourceWidths[$0] }
+            widths = cellWidths
+            var grid: Result
+            if let columns {
+                grid = computeColumns(columns.map { $0.sourceIndexes.map { sourceWidths[$0] } },
+                    tileHeight: metrics.tileHeight, padding: metrics.padding, isLeftToRight: metrics.isLeftToRight)
+            } else {
+                grid = compute(Input(widths: sourceWidths, tileHeight: metrics.tileHeight, widthMax: metrics.widthMax,
+                    padding: metrics.padding, isLeftToRight: metrics.isLeftToRight))
+            }
+            let minimum = (metrics.searchVisible || cellWidths.isEmpty) ? min(metrics.widthMax, 320) : 0
             viewportWidth = max(min(grid.maxX, metrics.widthMax), minimum)
-            let crop = metrics.isLeftToRight ? 0 : rightToLeftCropOffset(layoutWidth: metrics.widthMax, viewportWidth: viewportWidth)
-            for row in grid.rows {
-                let offset = centeringOffset(row.lazy.map { tileWidths[$0] }, padding: metrics.padding, within: viewportWidth)
-                let shift = metrics.isLeftToRight ? offset : -crop - offset
-                for index in row { grid.origins[index].x += shift }
+            if columns != nil {
+                let offset = max(0, ((viewportWidth - grid.maxX) / 2).rounded())
+                for index in grid.origins.indices { grid.origins[index].x += offset }
+            } else {
+                let crop = metrics.isLeftToRight ? 0 : rightToLeftCropOffset(layoutWidth: metrics.widthMax, viewportWidth: viewportWidth)
+                for row in grid.rows {
+                    let offset = centeringOffset(row.lazy.map { cellWidths[$0] }, padding: metrics.padding, within: viewportWidth)
+                    let shift = metrics.isLeftToRight ? offset : -crop - offset
+                    for index in row { grid.origins[index].x += shift }
+                }
             }
             layout = grid
         }
 
-        func matches(_ sources: [Source], _ metrics: Metrics) -> Bool {
-            self.metrics == metrics && self.sources == sources
+        func matches(_ sources: [Source], _ metrics: Metrics, columns: [Column]? = nil) -> Bool {
+            self.metrics == metrics && self.sources == sources && self.columns == columns
         }
     }
 
@@ -174,6 +199,28 @@ enum TileGridLayout {
             for i in origins.indices { origins[i].x = rightEdge - origins[i].x - input.widths[i] }
         }
         return Result(origins: origins, rows: rows, maxX: maxX, maxY: y + input.tileHeight + input.padding)
+    }
+
+    static func computeColumns(_ columns: [[CGFloat]], tileHeight: CGFloat, padding: CGFloat,
+                               isLeftToRight: Bool) -> Result {
+        let columns = columns.filter { !$0.isEmpty }
+        let rowCount = max(1, columns.map(\.count).max() ?? 0)
+        let columnWidths = columns.compactMap { $0.max() }
+        let maxX = columnWidths.isEmpty ? 0 : padding + columnWidths.reduce(0) { $0 + $1 + padding }
+        var origins = [CGPoint]()
+        var rows = Array(repeating: [Int](), count: rowCount)
+        var columnX = padding
+        for (widths, columnWidth) in zip(columns, columnWidths) {
+            for (row, width) in widths.enumerated() {
+                let x = columnX + (columnWidth - width) / 2
+                let originX = isLeftToRight ? x : maxX - x - width
+                origins.append(CGPoint(x: originX, y: padding + CGFloat(row) * (tileHeight + padding)))
+                rows[row].append(origins.count - 1)
+            }
+            columnX += columnWidth + padding
+        }
+        return Result(origins: origins, rows: rows, maxX: maxX,
+            maxY: padding + CGFloat(rowCount) * (tileHeight + padding))
     }
 
     static func centeringOffset<Widths: Collection>(_ widths: Widths, padding: CGFloat, within: CGFloat) -> CGFloat where Widths.Element == CGFloat {

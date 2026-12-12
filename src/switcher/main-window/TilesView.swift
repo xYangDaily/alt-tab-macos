@@ -37,7 +37,12 @@ class TilesView {
     }
 
     static func growPoolToCoverWindows() {
-        let count = TilePool.tilesToAdd(poolSize: recycledViews.count, windowCount: Windows.list.count, uiIsBuilt: initialized)
+        let tileCount = gridItems().columns.reduce(0) { $0 + $1.sourceIndexes.count }
+        growPoolToCoverTiles(tileCount)
+    }
+
+    private static func growPoolToCoverTiles(_ tileCount: Int) {
+        let count = TilePool.tilesToAdd(poolSize: recycledViews.count, windowCount: tileCount, uiIsBuilt: initialized)
         (0..<count).forEach { _ in recycledViews.append(TileView()) }
     }
 
@@ -229,7 +234,8 @@ class TilesView {
     }
 
     private static func focusSelectedTileIfPossible() {
-        guard let session = SwitcherSession.current, let tile = boundTile(session.selectedTarget, session.selectedIndex),
+        guard let session = SwitcherSession.current,
+              let tile = boundTile(session.selectedTarget, session.selectedIndex, spaceId: session.selectedSpaceId),
               tile.window != nil else { return }
         TilesPanel.shared.makeFirstResponder(tile)
     }
@@ -403,18 +409,26 @@ class TilesView {
 
     /// The displayed grid can still have the previous order while a structural repaint is pending.
     /// A recycled tile can only receive the scroll, label or first responder for its bound destination.
-    private static func boundTile(_ id: String?, _ index: Int?) -> TileView? {
+    private static func boundTile(_ id: String?, _ index: Int?, spaceId: UInt64? = nil) -> TileView? {
         guard let id else { return nil }
-        return TilePool.displayedTile(in: recycledViews, document: scrollView?.documentView, at: index) { $0.window_?.id == id }
+        if let spaceId,
+           let tile = TilePool.displayedTile(in: recycledViews, document: scrollView?.documentView, at: index,
+            matching: { $0.window_?.id == id && $0.spaceId == spaceId }) {
+            return tile
+        }
+        return TilePool.displayedTile(in: recycledViews, document: scrollView?.documentView, at: index) {
+            $0.window_?.id == id
+        }
     }
 
-    static func tileDisplaying(_ window: Window) -> TileView? {
-        TilePool.displayedTile(in: recycledViews, document: scrollView?.documentView) { $0.window_ === window }
+    static func tilesDisplaying(_ window: Window) -> [TileView] {
+        guard let document = scrollView?.documentView else { return [] }
+        return recycledViews.filter { $0.window_ === window && $0.superview === document }
     }
 
     static func presentSelection(_ session: SwitcherSession, scrollTo: String?) {
-        let focused = boundTile(session.selectedTarget, session.selectedIndex)
-        let hovered = boundTile(session.hoveredTarget, session.hoveredIndex)
+        let focused = boundTile(session.selectedTarget, session.selectedIndex, spaceId: session.selectedSpaceId)
+        let hovered = boundTile(session.hoveredTarget, session.hoveredIndex, spaceId: session.hoveredSpaceId)
         if Preferences.effectiveAppearanceStyle(session.shortcutIndex) == .appIcons {
             let label = hovered ?? focused
             if visibleIconLabel !== label { visibleIconLabel?.label.isHidden = true }
@@ -446,7 +460,8 @@ class TilesView {
             session.responderScheduled = false
             guard session.gridIsPresented, !isSearchEditing, TilesPanel.shared.isKeyWindow, let id = session.responderTarget,
                   id == session.selectedTarget || id == session.hoveredTarget,
-                  let tile = boundTile(id, id == session.selectedTarget ? session.selectedIndex : session.hoveredIndex),
+                  let tile = boundTile(id, id == session.selectedTarget ? session.selectedIndex : session.hoveredIndex,
+                    spaceId: id == session.selectedTarget ? session.selectedSpaceId : session.hoveredSpaceId),
                   tile.window != nil, TilesPanel.shared.firstResponder !== tile else { return }
             TilesPanel.shared.makeFirstResponder(tile)
         }
@@ -455,17 +470,17 @@ class TilesView {
     private static var lastPlan: TileGridLayout.Plan?
     private static var preparedPlan: TileGridLayout.Plan?
 
-    /// Only dimensions leave main. Cap the snapshot on the input path; larger lists are planned at reveal.
-    /// A late result cannot order a panel, and its dimensions are checked again against the live model.
+    /// Only value snapshots leave main. Cap the input path; larger lists are planned at reveal.
+    /// A late result cannot order a panel, and its inputs are checked again against the live model.
     static func prepareGridDuringDelay(_ session: SwitcherSession) {
         preparedPlan = nil
         guard let lastPlan, Windows.list.count <= 256, session.searchQuery.isEmpty else { return }
-        let sources = gridSources()
-        guard sources != lastPlan.sources else { return }
+        let items = gridItems()
+        guard !lastPlan.matches(items.sources, lastPlan.metrics, columns: items.columns) else { return }
         let metrics = lastPlan.metrics
         let shortcut = session.shortcutIndex
         DispatchQueue.global(qos: .utility).async { [weak session] in
-            let plan = TileGridLayout.Plan(sources, metrics)
+            let plan = TileGridLayout.Plan(items.sources, metrics, columns: items.columns)
             DispatchQueue.main.async {
                 guard let session, SwitcherSession.current === session, session.shortcutIndex == shortcut, !session.gridIsPresented else { return }
                 preparedPlan = plan
@@ -473,33 +488,83 @@ class TilesView {
         }
     }
 
-    private static func gridSources() -> [TileGridLayout.Source] {
-        Windows.list.prefix(recycledViews.count).compactMap { Windows.shouldDisplay($0) ? TileView.thumbnailSource($0) : nil }
+    private struct GridItems {
+        let sources: [TileGridLayout.Source]
+        let windowIndexes: [Int]
+        let columns: [TileGridLayout.Column]
     }
 
-    private static func gridPlan(_ sources: [TileGridLayout.Source], _ widthMax: CGFloat) -> TileGridLayout.Plan {
+    private static func gridItems() -> GridItems {
+        var sources = [TileGridLayout.Source]()
+        var windowIndexes = [Int]()
+        for (index, window) in Windows.list.enumerated() where Windows.shouldDisplay(window) {
+            sources.append(TileView.thumbnailSource(window))
+            windowIndexes.append(index)
+        }
+        let shortcutIndex = SwitcherSession.activeShortcutIndex
+        let spacesToShow = Preferences.spacesToShow[shortcutIndex]
+        let visibleSpaces = Set(Spaces.visibleSpaces)
+        var spaces = Spaces.idsAndIndexes.map(\.0)
+        if spaces.isEmpty { spaces = [Spaces.currentSpaceId] }
+        if Preferences.screensToShow[shortcutIndex] == .showingAltTab,
+           let uuid = NSScreen.preferred.cachedUuid(),
+           let preferredScreenSpaces = Spaces.screenSpacesMap[uuid] {
+            let preferredSpaceIds = Set(preferredScreenSpaces)
+            spaces = spaces.filter { preferredSpaceIds.contains($0) }
+        }
+        spaces = spaces.filter {
+            switch spacesToShow {
+                case .all: return true
+                case .visible: return visibleSpaces.contains($0)
+                case .nonVisible: return !visibleSpaces.contains($0)
+            }
+        }
+        var sourceIndexesBySpace = Array(repeating: [Int](), count: spaces.count)
+        for sourceIndex in sources.indices {
+            let window = Windows.list[windowIndexes[sourceIndex]]
+            var belongsToSpace = false
+            for index in spaces.indices where window.spaceIds.contains(spaces[index]) {
+                sourceIndexesBySpace[index].append(sourceIndex)
+                belongsToSpace = true
+            }
+            if !belongsToSpace, let fallback = spaces.firstIndex(of: Spaces.currentSpaceId) ?? spaces.indices.first {
+                sourceIndexesBySpace[fallback].append(sourceIndex)
+            }
+        }
+        let columns = spaces.indices.compactMap { index -> TileGridLayout.Column? in
+            let sourceIndexes = sourceIndexesBySpace[index]
+            guard !sourceIndexes.isEmpty else { return nil }
+            return TileGridLayout.Column(spaceId: spaces[index], sourceIndexes: sourceIndexes)
+        }
+        return GridItems(sources: sources, windowIndexes: windowIndexes, columns: columns)
+    }
+
+    private static func gridPlan(_ items: GridItems, _ widthMax: CGFloat) -> TileGridLayout.Plan {
         let metrics = TileView.gridMetrics(widthMax, TileView.height(layoutCache.labelHeight))
-        if let plan = preparedPlan, plan.matches(sources, metrics) { return plan }
-        if let plan = lastPlan, plan.matches(sources, metrics) { return plan }
-        return TileGridLayout.Plan(sources, metrics)
+        if let plan = preparedPlan, plan.matches(items.sources, metrics, columns: items.columns) { return plan }
+        if let plan = lastPlan, plan.matches(items.sources, metrics, columns: items.columns) { return plan }
+        return TileGridLayout.Plan(items.sources, metrics, columns: items.columns)
     }
 
     static func updateItemsAndLayout(_ preservedScrollOrigin: CGPoint?) {
-        let sources = gridSources()
+        let items = gridItems()
         var widthMax = TilesPanel.maxThumbnailsWidth().rounded()
         if Preferences.effectiveAppearanceSize(SwitcherSession.activeShortcutIndex) == .auto {
-            resolveAutoSize(widthMax, sources)
+            resolveAutoSize(widthMax, items)
             Self.updateCachedSizes()
             widthMax = TilesPanel.maxThumbnailsWidth().rounded()
         }
-        let plan = gridPlan(sources, widthMax)
+        let plan = gridPlan(items, widthMax)
         preparedPlan = nil
-        if layoutTileViews(plan) {
+        growPoolToCoverTiles(plan.cellSourceIndexes.count)
+        if layoutTileViews(plan, items) {
             lastPlan = plan
             layoutParentViews(plan, layoutCache.labelHeight)
             publishNavigation(plan)
             if let preservedScrollOrigin {
                 restoreScrollOrigin(preservedScrollOrigin)
+            } else if !plan.metrics.isLeftToRight {
+                restoreScrollOrigin(CGPoint(x: plan.layout.maxX - plan.viewportWidth, y: 0))
             }
         }
     }
@@ -519,57 +584,56 @@ class TilesView {
         scrollView.reflectScrolledClipView(scrollView.contentView)
     }
 
-    private static func resolveAutoSize(_ widthMax: CGFloat, _ sources: [TileGridLayout.Source]) {
+    private static func resolveAutoSize(_ widthMax: CGFloat, _ items: GridItems) {
         let searchReservedHeight: CGFloat = searchMode == .off ? 0 : searchBarHeight() + 10
         let heightMax = max(0, TilesPanel.maxThumbnailsHeight() - searchReservedHeight)
         _ = TileGridLayout.firstSizeThatFits([AppearanceSizePreference.large, .medium, .small], heightMax: heightMax) { size in
             Appearance.applySize(size)
             updateTextMetrics()
-            let plan = gridPlan(sources, widthMax)
+            let plan = gridPlan(items, widthMax)
             if plan.layout.maxY <= heightMax || size == .small { preparedPlan = plan }
             return plan.layout.maxY
         }
     }
 
-    /// Puts this render's window on every recycled tile that has one, and releases the images the rest are
-    /// still holding. Returns the tiles that will be placed, in model order, and whether the session ended
-    /// half way — a caller that is about to commit a layout has nothing to commit in that case.
-    private static func fillTiles(_ plan: TileGridLayout.Plan) -> (tiles: [(index: Int, view: TileView)], aborted: Bool) {
+    /// Binds desktop cells to recycled tiles and releases unused images. If the session ends halfway,
+    /// the caller discards the incomplete layout.
+    private static func fillTiles(_ plan: TileGridLayout.Plan, _ items: GridItems) -> (tiles: [(index: Int, view: TileView)], aborted: Bool) {
         var tiles = [(index: Int, view: TileView)]()
-        for index in 0..<TilesView.recycledViews.count {
+        for cellIndex in plan.cellSourceIndexes.indices {
             guard SwitcherSession.isActive else { return (tiles, true) }
-            let view = TilesView.recycledViews[index]
-            guard index < Windows.list.count else {
-                // release images and stale window references from unused recycledViews; they take lots of RAM
-                view.thumbnail.releaseImage()
-                view.appIcon.releaseImage()
-                view.window_ = nil
-                continue
-            }
-            let window = Windows.list[index]
-            guard Windows.shouldDisplay(window) else {
-                view.frame = .zero
-                continue
-            }
-            let position = tiles.count
-            guard position < plan.widths.count else { return (tiles, true) }
-            let frame = CGRect(origin: plan.layout.origins[position], size: CGSize(width: plan.widths[position], height: plan.metrics.tileHeight))
-            view.updateRecycledCellWithNewContent(window, index, frame, plan.thumbnailSizes[position], iconPlaceholder: plan.sources[position].isIcon)
-            tiles.append((index, view))
+            guard items.windowIndexes.indices.contains(plan.cellSourceIndexes[cellIndex]),
+                  recycledViews.indices.contains(cellIndex) else { return (tiles, true) }
+            let windowIndex = items.windowIndexes[plan.cellSourceIndexes[cellIndex]]
+            guard Windows.list.indices.contains(windowIndex) else { return (tiles, true) }
+            let view = recycledViews[cellIndex]
+            let window = Windows.list[windowIndex]
+            let frame = CGRect(origin: plan.layout.origins[cellIndex], size: CGSize(width: plan.widths[cellIndex], height: plan.metrics.tileHeight))
+            view.updateRecycledCellWithNewContent(window, windowIndex, frame, plan.thumbnailSizes[cellIndex],
+                iconPlaceholder: plan.sources[plan.cellSourceIndexes[cellIndex]].isIcon, spaceId: plan.cellSpaceIds[cellIndex])
+            tiles.append((windowIndex, view))
+        }
+        for view in recycledViews.dropFirst(plan.cellSourceIndexes.count) {
+            view.thumbnail.releaseImage()
+            view.appIcon.releaseImage()
+            view.window_ = nil
+            view.spaceId = nil
+            view.frame = .zero
         }
         return (tiles, false)
     }
 
-    private static func layoutTileViews(_ plan: TileGridLayout.Plan) -> Bool {
-        let filled = fillTiles(plan)
-        guard !filled.aborted, filled.tiles.count == plan.widths.count else { return false }
+    private static func layoutTileViews(_ plan: TileGridLayout.Plan, _ items: GridItems) -> Bool {
+        let filled = fillTiles(plan, items)
+        guard !filled.aborted, filled.tiles.count == plan.cellSourceIndexes.count else { return false }
         let tiles = filled.tiles
         let layout = plan.layout
         rows = layout.rows.map { $0.map { tiles[$0].view } }
+        Windows.list.forEach { $0.rowIndex = nil }
         layout.forEachPosition(leftToRight: plan.metrics.isLeftToRight) { position, rowIndex, rowPosition in
             let tile = tiles[position]
             tile.view.rowPosition = rowPosition
-            Windows.list[tile.index].rowIndex = rowIndex
+            if Windows.list[tile.index].rowIndex == nil { Windows.list[tile.index].rowIndex = rowIndex }
         }
         let document = scrollView.documentView!
         let current = document.subviews
@@ -614,6 +678,8 @@ class TilesView {
         let scrollHeight = max(0, min(maxY, heightMax) - appIconsBottomViewportPadding * 2)
         scrollView.frame.size = NSSize(width: TilesView.thumbnailsWidth, height: scrollHeight)
         scrollView.frame.origin = CGPoint(x: originX, y: originY + appIconsBottomViewportPadding * 2)
+        let documentWidth = max(maxX, TilesView.thumbnailsWidth)
+        scrollView.hasHorizontalScroller = documentWidth > TilesView.thumbnailsWidth
         scrollView.contentView.frame.size = scrollView.frame.size
         if searchMode != .off {
             if searchField.superview !== host {
@@ -627,7 +693,7 @@ class TilesView {
         } else if searchField.superview != nil {
             searchField.removeFromSuperview()
         }
-        scrollView.documentView!.frame.size = NSSize(width: max(maxX, TilesView.thumbnailsWidth), height: maxY)
+        scrollView.documentView!.frame.size = NSSize(width: documentWidth, height: maxY)
         let docSize = scrollView.documentView!.frame.size
         thumbnailOverView.frame = CGRect(origin: .zero, size: docSize)
         thumbnailUnderLayer.frame = CGRect(origin: .zero, size: docSize)
@@ -658,12 +724,11 @@ class TilesView {
 
     private static func publishNavigation(_ plan: TileGridLayout.Plan) {
         guard let session = SwitcherSession.current else { return }
-        let navigationRows = rows.enumerated().map { rowIndex, row in
-            row.enumerated().compactMap { column, view -> SwitcherGridNavigation.Cell? in
+        let navigationRows = rows.map { row in
+            row.compactMap { view -> SwitcherGridNavigation.Cell? in
                 guard let id = view.window_?.id else { return nil }
-                let index = plan.layout.rows[rowIndex][column]
-                let x = plan.layout.origins[index].x
-                return SwitcherGridNavigation.Cell(id: id, minX: x, maxX: x + plan.widths[index])
+                return SwitcherGridNavigation.Cell(id: id, spaceId: view.spaceId,
+                    minX: view.frame.minX, maxX: view.frame.maxX)
             }
         }
         session.navigation = SwitcherGridNavigation(rows: navigationRows, middleX: scrollView.documentVisibleRect.midX, leftToRight: plan.metrics.isLeftToRight)
@@ -673,11 +738,10 @@ class TilesView {
         guard let scrollView else { return [] }
         let visibleBounds = scrollView.documentVisibleRect
         var ids = Set<CGWindowID>()
-        let count = min(recycledViews.count, Windows.list.count)
-        for index in 0..<count {
-            let frame = recycledViews[index].frame
-            if frame == .zero { continue } // filtered-out window, not "off-screen"
-            if visibleBounds.intersects(frame), let wid = Windows.list[index].cgWindowId {
+        for view in recycledViews {
+            let frame = view.frame
+            if frame == .zero { continue } // unused tile, not "off-screen"
+            if visibleBounds.intersects(frame), let wid = view.window_?.cgWindowId {
                 ids.insert(wid)
             }
         }

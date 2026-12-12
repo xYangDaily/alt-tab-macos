@@ -68,7 +68,7 @@ class ControlsTab {
     ]
     private static let removableShortcutPreferences = [
         "holdShortcut", "nextWindowShortcut",
-        "appsToShow", "spacesToShow", "screensToShow",
+        "appsToShow", "spacesToShow", "cycleScope", "screensToShow",
         "showMinimizedWindows", "showHiddenWindows", "showFullscreenWindows", "showWindowlessApps",
         "windowOrder", "shortcutStyle",
         "showAppsOrWindows", "showTabsAsWindows",

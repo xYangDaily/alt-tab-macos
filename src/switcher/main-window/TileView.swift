@@ -6,6 +6,7 @@ class TileView: FlippedView {
     static let extraTextForPadding = "lmnopqrstuvw"
 
     var window_: Window?
+    var spaceId: UInt64?
     var thumbnail = LightImageLayer()
     var appIcon = LightImageLayer()
     var appIconHighlight = noAnimation { CALayer() }
@@ -63,7 +64,7 @@ class TileView: FlippedView {
 
     func hoverBoundWindow() {
         guard let window_, let index = Windows.index(of: window_, hint: boundIndex) else { return }
-        Windows.updateSelectedAndHoveredWindowIndex(index, true)
+        Windows.updateSelectedAndHoveredWindowIndex(index, true, spaceId: spaceId)
     }
 
     func focusBoundWindow() {
@@ -91,8 +92,10 @@ class TileView: FlippedView {
         return CGRect(origin: .zero, size: frame.size)
     }
 
-    func updateRecycledCellWithNewContent(_ element: Window, _ index: Int, _ tileFrame: CGRect, _ thumbnailSize: CGSize, iconPlaceholder: Bool) {
+    func updateRecycledCellWithNewContent(_ element: Window, _ index: Int, _ tileFrame: CGRect, _ thumbnailSize: CGSize,
+                                         iconPlaceholder: Bool, spaceId: UInt64?) {
         window_ = element
+        self.spaceId = spaceId
         boundIndex = index
         label.toolTip = nil
         applyCurrentStyle()

@@ -200,6 +200,18 @@ enum SpacesToShowPreference: CaseIterable, MacroPreference {
     }
 }
 
+enum WindowCycleScopePreference: CaseIterable, MacroPreference {
+    case allSpaces
+    case currentSpace
+
+    var localizedString: LocalizedString {
+        switch self {
+            case .allSpaces: return NSLocalizedString("All Spaces", comment: "")
+            case .currentSpace: return NSLocalizedString("Current Space", comment: "")
+        }
+    }
+}
+
 enum ScreensToShowPreference: CaseIterable, MacroPreference {
     case all
     case showingAltTab

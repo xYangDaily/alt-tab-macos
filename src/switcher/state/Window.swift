@@ -252,19 +252,19 @@ class Window {
         thumbnail = screenshot
         capturedArea = area
         guard SwitcherSession.current?.gridIsPresented == true, shouldShowTheUser else { return }
-        if let shownArea = thumbnailArea, let view = TilesView.tileDisplaying(self) {
-            if !view.thumbnail.isHidden {
-                let thumbnailSize = TileView.thumbnailSize(shownArea.size, false)
+        if let shownArea = thumbnailArea {
+            let views = TilesView.tilesDisplaying(self)
+            let thumbnailSize = TileView.thumbnailSize(shownArea.size, false)
+            var thumbnailSizeChanged = false
+            for view in views where !view.thumbnail.isHidden {
                 let newSize = thumbnailSize.width != view.thumbnail.frame.width || thumbnailSize.height != view.thumbnail.frame.height
                 view.thumbnail.updateContents(screenshot, thumbnailSize)
-                // if the thumbnail size has changed, we need to refresh the open UI
-                if newSize {
-                    App.refreshOpenUiAfterExternalEvent([])
-                }
+                thumbnailSizeChanged = thumbnailSizeChanged || newSize
             }
+            if thumbnailSizeChanged { App.refreshOpenUiAfterExternalEvent([]) }
             // a thumbnail-scale refresh must not downgrade the sharp full-res frame the Preview may be
             // showing; the thumbnail only serves as the instant placeholder before the full-res fetch lands
-            if cgWindowId.flatMap({ SwitcherSession.current?.hasPreviewFrame($0) }) != true {
+            if !views.isEmpty, cgWindowId.flatMap({ SwitcherSession.current?.hasPreviewFrame($0) }) != true {
                 PreviewPanel.updateIfShowing(cgWindowId, screenshot, shownArea)
             }
         }

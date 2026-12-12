@@ -2,26 +2,26 @@
 
 ## Summary
 
-The switcher draws its windows as a grid of tiles inside a scroll view. Every tile is the same height and
-has its own width (a thumbnail's aspect ratio in **thumbnails** style, the icon plus the title in **titles**,
-the icon alone in **appIcons**), and they are placed along the writing direction until the next one would
-cross the panel's maximum width, at which point a new row starts.
+The switcher draws its windows inside a scroll view, grouped into one vertical column per desktop. Each
+column follows desktop order; a window assigned to multiple desktops gets a cell in each column. Every cell
+is the same height and has its own width (a thumbnail's aspect ratio in **thumbnails** style, the icon plus
+the title in **titles**, the icon alone in **appIcons**). A column takes the width of its widest cell.
 
 `TileGridLayout` is that placement as arithmetic, extracted from `TilesView`. `TilesView` keeps the AppKit
-half — binding window content, assigning frames, sizing the panel and the document view — and this
-owns the decisions: where each tile goes, which row it lands on, the two totals the panel is sized from, how
-much each row moves to be centered, and which appearance size the **auto** setting settles on.
+half — binding window content, assigning frames, sizing the panel and the document view — and this owns
+cell positions, desktop rows, document dimensions, viewport centering, and which appearance size the **auto**
+setting settles on. Its generic grid helper remains covered for wrapping and direction-sensitive geometry.
 
 The point of the split is that the grid can now be pinned at any width, any tile size, either writing
 direction and any number of tiles, without a screen. Before it, every layout question had to be answered by
 looking at a running switcher, which is why #6010 (a multi-line window title inflating the label height and
 so every tile's height) shipped in every version from 10 onwards.
 
-With a display delay, a subsequent summon can prepare thumbnail sizes, row breaks and tile positions
-while Option is held. An unchanged grid can reuse its last plan. Preparation uses numeric dimensions
-and has no access to the panel or keyboard. At the deadline the current window filter, order, thumbnail
-dimensions and viewport govern the first frame. If the prediction is late or its inputs differ, the
-layout is computed immediately. A release during preparation keeps the usual dismissal and focus behavior.
+With a display delay, a subsequent summon can prepare thumbnail sizes and desktop-column positions while
+Option is held. An unchanged layout can reuse its last plan. Preparation uses value snapshots and has no
+access to the panel or keyboard. At the deadline the current window filter, order, Space topology,
+thumbnail dimensions and viewport govern the first frame. If the prediction is late or its inputs differ,
+the layout is computed immediately. A release during preparation keeps the usual dismissal and focus behavior.
 
 ### Coordinates
 
@@ -118,3 +118,16 @@ Coverage spans the grid, tile presentation and the actual AppKit panel.
   growth. `CoalescedWorkTests` covers published grid navigation and wrap. AltTab QA U-23 selects a tile
   whose row edge changed after a size switch and checks its displayed label frame. WL-25 compares drawn
   frames after multiline title changes, and DB-06 checks the icon style when switching shortcut slots.
+
+### H. Desktop columns
+
+- **One column per nonempty desktop**, in `Spaces.idsAndIndexes` order after the active space/screen
+  preferences filter them. Windows retain their current configured order within each column; windows
+  belonging to several desktops are repeated, while empty desktop columns are omitted.
+- Each column stacks cells vertically, centers narrower cells within its widest cell, and contributes one
+  cell to each navigation row it reaches. RTL mirrors the desktop columns. Overflow scrolls horizontally,
+  and selection/navigation keep the chosen desktop identity when a window is repeated.
+- **testDesktopColumnsGroupAndRepeatWindows** — source indexes repeat across ordered desktop columns and
+  produce vertically stacked cells with horizontal navigation rows; an empty column adds no cells.
+- **testDesktopColumnsUseTheirWidestTileAndMirrorInRtl** — each column uses its widest tile, centers narrower
+  cells, and mirrors the desktop order in RTL.

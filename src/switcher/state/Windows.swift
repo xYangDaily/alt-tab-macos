@@ -351,6 +351,7 @@ class Windows {
 
     private static func resetForInitialPick(_ session: SwitcherSession) {
         session.selectedIndex = 0
+        session.selectedSpaceId = nil
         session.selectedTarget = nil
         session.userPickedSelection = false
         session.removalFallback = nil
@@ -362,9 +363,10 @@ class Windows {
         session.select(index: index, id: list[index].id, from: .catalogue)
     }
 
-    static func updateSelectedAndHoveredWindowIndex(_ index: Int, _ fromMouse: Bool = false) {
+    static func updateSelectedAndHoveredWindowIndex(_ index: Int, _ fromMouse: Bool = false, spaceId: UInt64? = nil) {
         guard let session = SwitcherSession.current, list.indices.contains(index), shouldDisplay(list[index]) else { return }
-        if session.select(index: index, id: list[index].id, from: fromMouse ? .pointer(selects: Preferences.mouseHoverEnabled) : .keyboard) {
+        if session.select(index: index, id: list[index].id,
+            from: fromMouse ? .pointer(selects: Preferences.mouseHoverEnabled) : .keyboard, spaceId: spaceId) {
             App.requestPresentation(.selection, for: session)
         }
     }
@@ -374,10 +376,12 @@ class Windows {
         let step = down ? 1 : -1
         guard !session.navigation.rows.isEmpty else { return cycleSelectedWindowIndex(step, allowWrap: allowWrap) }
         let wrap = allowWrap && !ATShortcut.lastEventIsARepeat && KeyRepeatTimer.timerIsSuspended
-        guard let selected = selectedWindow(), let row = selected.rowIndex,
-              let id = session.navigation.neighbour(of: selected.id, row: row, step: step, allowWrap: wrap),
-              let index = list.firstIndex(where: { $0.id == id }) else { return }
-        session.performUserSelection { updateSelectedAndHoveredWindowIndex(index) }
+        guard let selected = selectedWindow(),
+              let row = session.navigation.row(of: selected.id, spaceId: session.selectedSpaceId),
+              let cell = session.navigation.neighbour(of: selected.id, spaceId: session.selectedSpaceId,
+                  row: row, step: step, allowWrap: wrap),
+              let index = list.firstIndex(where: { $0.id == cell.id }) else { return }
+        session.performUserSelection { updateSelectedAndHoveredWindowIndex(index, false, spaceId: cell.spaceId) }
     }
 
     static func cycleSelectedWindowIndex(_ step: Int, allowWrap: Bool = true) {
@@ -385,7 +389,7 @@ class Windows {
         guard list.contains(where: { shouldDisplay($0) }) else { return }
         let selectedIndex = selectedWindow().flatMap { index(of: $0, hint: session.selectedIndex) } ?? min(session.selectedIndex, list.count - 1)
         session.userPickedSelection = true  // from here the selection is the USER's pick, not the default
-        let nextIndex = selectedWindowIndexAfterCycling(step, from: selectedIndex)
+        guard let nextIndex = selectedWindowIndexAfterCycling(step, from: selectedIndex, session: session) else { return }
         // don't wrap-around at the end, if key-repeat
         if (((step > 0 && nextIndex < selectedIndex) || (step < 0 && nextIndex > selectedIndex)) &&
             (!allowWrap || ATShortcut.lastEventIsARepeat || !KeyRepeatTimer.timerIsSuspended))
@@ -420,15 +424,16 @@ class Windows {
         return ids
     }
 
-    private static func selectedWindowIndexAfterCycling(_ step: Int, from index: Int) -> Int {
-        var targetIndex = index
-        var iterations = 0
-        repeat {
-            let next = (targetIndex + step) % list.count
-            targetIndex = next < 0 ? list.count + next : next
-            iterations += 1
-        } while !shouldDisplay(list[targetIndex]) && iterations <= list.count
-        return targetIndex
+    private static func selectedWindowIndexAfterCycling(_ step: Int, from index: Int, session: SwitcherSession) -> Int? {
+        let scope = Preferences.cycleScope(session.shortcutIndex)
+        let currentSpaceId = Spaces.currentSpaceId
+        return WindowCyclingResolver.nextIndex(count: list.count, from: index, step: step) { target in
+            let window = list[target]
+            guard shouldDisplay(window) else { return false }
+            guard scope == .currentSpace else { return true }
+            return window.spaceIds.contains(currentSpaceId)
+                || window.cgWindowId.map { windowsHeldVisibleForTab.contains($0) } == true
+        }
     }
 
     /// lastFocusOrder methods

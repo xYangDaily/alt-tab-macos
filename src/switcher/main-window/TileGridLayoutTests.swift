@@ -1,8 +1,7 @@
 import XCTest
 
-/// Pins the switcher's grid arithmetic: where each tile goes, when a row wraps, the two totals the panel is
-/// sized from, how a short row is centered, and which appearance size **auto** settles on. Pure numbers in,
-/// numbers out — no AppKit, no screen, no `Appearance`.
+/// Pins desktop-column placement and the shared grid arithmetic: tile positions, row wrapping, panel
+/// dimensions, centering, and the appearance size **auto** settles on. Pure numbers in, numbers out.
 ///
 /// Groups: A one row · B wrapping · C right-to-left · D tile size (the shape of #6010) · E centering ·
 /// F the auto size.
@@ -271,5 +270,43 @@ final class TileGridLayoutTests: XCTestCase {
         }
         XCTAssertEqual(measured, ["large", "medium", "small"])
         XCTAssertEqual(picked, measured.last)
+    }
+
+    // MARK: - H. Desktop columns
+
+    /// Windows assigned to multiple Spaces get one cell in each column, ordered by the desktop topology.
+    func testDesktopColumnsGroupAndRepeatWindows() {
+        let sources = (0..<3).map { _ in TileGridLayout.Source(size: CGSize(width: 40, height: 50), isIcon: false) }
+        let metrics = TileGridLayout.Metrics(thumbnailLimit: CGSize(width: 100, height: 100), minTileWidth: 40,
+            fixedContentWidth: 40, horizontalInsets: 0, tileHeight: 50, widthMax: 200, padding: 5, isLeftToRight: true)
+        let columns = [
+            TileGridLayout.Column(spaceId: 10, sourceIndexes: [0, 1]),
+            TileGridLayout.Column(spaceId: 15, sourceIndexes: []),
+            TileGridLayout.Column(spaceId: 20, sourceIndexes: [2, 0]),
+        ]
+        let plan = TileGridLayout.Plan(sources, metrics, columns: columns)
+        XCTAssertEqual(plan.cellSourceIndexes, [0, 1, 2, 0])
+        XCTAssertEqual(plan.cellSpaceIds, [10, 10, 20, 20])
+        XCTAssertEqual(plan.layout.rows, [[0, 2], [1, 3]])
+        XCTAssertEqual(plan.layout.origins, [
+            CGPoint(x: 5, y: 5), CGPoint(x: 5, y: 60),
+            CGPoint(x: 50, y: 5), CGPoint(x: 50, y: 60),
+        ])
+        XCTAssertEqual(plan.layout.maxX, 95)
+        XCTAssertTrue(plan.matches(sources, metrics, columns: columns))
+        XCTAssertFalse(plan.matches(sources, metrics, columns: columns.reversed().map { $0 }))
+    }
+
+    /// Each desktop column uses its widest tile, centers narrower tiles, and mirrors desktop order in RTL.
+    func testDesktopColumnsUseTheirWidestTileAndMirrorInRtl() {
+        let columns = [[40, 80], [60]] as [[CGFloat]]
+        let ltr = TileGridLayout.computeColumns(columns, tileHeight: 100, padding: 5, isLeftToRight: true)
+        let rtl = TileGridLayout.computeColumns(columns, tileHeight: 100, padding: 5, isLeftToRight: false)
+        XCTAssertEqual(ltr.rows, [[0, 2], [1]])
+        XCTAssertEqual(ltr.origins, [CGPoint(x: 25, y: 5), CGPoint(x: 5, y: 110), CGPoint(x: 90, y: 5)])
+        XCTAssertEqual(rtl.origins, [CGPoint(x: 90, y: 5), CGPoint(x: 70, y: 110), CGPoint(x: 5, y: 5)])
+        XCTAssertEqual(ltr.maxX, 155)
+        XCTAssertEqual(rtl.maxX, ltr.maxX)
+        XCTAssertEqual(ltr.maxY, 215)
     }
 }

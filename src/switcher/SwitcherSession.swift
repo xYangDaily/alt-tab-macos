@@ -67,8 +67,9 @@ final class SwitcherSession {
     /// Logical selection is available from the first press, including throughout the display delay.
     /// A trailing presentation reads the latest intent. Pointer navigation never scrolls an edge tile.
     @discardableResult
-    func select(index: Int, id: String, from source: SelectionSource) -> Bool {
+    func select(index: Int, id: String, from source: SelectionSource, spaceId: UInt64? = nil) -> Bool {
         let previousHover = hoveredTarget
+        let previousHoverSpace = hoveredSpaceId
         let canSelect: Bool
         switch source {
         case .pointer(let selects):
@@ -76,6 +77,7 @@ final class SwitcherSession {
             searchDiscovery.lastNavigationAt = ProcessInfo.processInfo.systemUptime
             hoveredIndex = index
             hoveredTarget = id
+            hoveredSpaceId = spaceId
             canSelect = selects
         case .keyboard:
             clearHover()
@@ -83,14 +85,15 @@ final class SwitcherSession {
         case .catalogue:
             canSelect = true
         }
-        let moved = canSelect && (selectedTarget != id || selectedIndex != index)
+        let moved = canSelect && (selectedTarget != id || selectedIndex != index || selectedSpaceId != spaceId)
         if moved {
             if source != .catalogue { removalFallback = nil }
             selectedIndex = index
             selectedTarget = id
+            selectedSpaceId = spaceId
             presentation.refreshPreview = true
         }
-        guard moved || previousHover != hoveredTarget else { return false }
+        guard moved || previousHover != hoveredTarget || previousHoverSpace != hoveredSpaceId else { return false }
         if source == .keyboard { presentation.scrollTarget = id }
         else if source != .catalogue || presentation.scrollTarget != id { presentation.scrollTarget = nil }
         presentation.responderTarget = id
@@ -100,9 +103,11 @@ final class SwitcherSession {
     func clearHover() {
         hoveredIndex = nil
         hoveredTarget = nil
+        hoveredSpaceId = nil
     }
 
     var selectedIndex: Int = 0
+    var selectedSpaceId: UInt64?
     var hoveredIndex: Int?
     var selectedTarget: String? {
         didSet { if oldValue != selectedTarget && Self.current === self { ModifierReleaseLog.updateWindowCommandTarget(selectedTarget) } }
@@ -113,6 +118,7 @@ final class SwitcherSession {
     /// or remove a tile before the hovered one and the hover silently moves to its neighbour, which the
     /// bounds check cannot catch because the index is still in range.
     var hoveredTarget: String?
+    var hoveredSpaceId: UInt64?
     /// True once the USER moved the selection themselves (cycled with the shortcut/arrows, or hovered) or
     /// acted on it (`ShortcutActions`), as opposed to it sitting on the default pick untouched. It decides
     /// whether `selectedTarget` is a commitment to
@@ -191,22 +197,41 @@ final class SwitcherSession {
 struct SwitcherGridNavigation {
     struct Cell {
         let id: String
+        let spaceId: UInt64?
         let minX: CGFloat
         let maxX: CGFloat
+
+        init(id: String, spaceId: UInt64? = nil, minX: CGFloat, maxX: CGFloat) {
+            self.id = id
+            self.spaceId = spaceId
+            self.minX = minX
+            self.maxX = maxX
+        }
     }
     var rows = [[Cell]]()
     var middleX: CGFloat = 0
     var leftToRight = true
 
+    func row(of id: String, spaceId: UInt64?) -> Int? {
+        rows.firstIndex { row in row.contains { $0.id == id && (spaceId == nil || $0.spaceId == spaceId) } }
+            ?? (spaceId == nil ? nil : rows.firstIndex { row in row.contains { $0.id == id } })
+    }
+
     func neighbour(of id: String, row: Int, step: Int, allowWrap: Bool) -> String? {
-        guard rows.indices.contains(row), let origin = rows[row].first(where: { $0.id == id }) else { return nil }
+        neighbour(of: id, spaceId: nil, row: row, step: step, allowWrap: allowWrap)?.id
+    }
+
+    func neighbour(of id: String, spaceId: UInt64?, row: Int, step: Int, allowWrap: Bool) -> Cell? {
+        guard rows.indices.contains(row),
+              let origin = rows[row].first(where: { $0.id == id && (spaceId == nil || $0.spaceId == spaceId) })
+                ?? rows[row].first(where: { $0.id == id }) else { return nil }
         let next = row + step
         guard allowWrap || rows.indices.contains(next) else { return nil }
         let cells = rows[(next + rows.count) % rows.count]
         let x = (origin.minX + origin.maxX) / 2
         let left = x < middleX
         let leading = leftToRight == left
-        if leading { return (cells.first { left ? $0.maxX > x : $0.minX < x } ?? cells.last)?.id }
-        return (cells.last { left ? $0.maxX > x : $0.minX < x } ?? cells.first)?.id
+        if leading { return cells.first { left ? $0.maxX > x : $0.minX < x } ?? cells.last }
+        return cells.last { left ? $0.maxX > x : $0.minX < x } ?? cells.first
     }
 }
