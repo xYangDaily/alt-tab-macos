@@ -40,8 +40,10 @@ the global mouse tap must yield the drop's mouse-up (`passesThroughMouseUp`), an
   and says so when its daemon or scripting addition is missing.
 - **A title bar drags its whole Space.** The block above each column is the only handle a Space has: the column under
   it is the drop area for cards, so the two cannot share a hit test. Dragging the block sideways and releasing it on
-  another column asks yabai to put that desktop where the pointer let go (`yabai -m space <from> --move <to>`, the
-  1-based Mission Control numbering `Spaces.idsAndIndexes` also reports). Reordering desktops has no public API, so
+  another column asks yabai to put that desktop where the pointer let go (`yabai -m space <from> --move <to>`). Those
+  numbers are read from yabai's own `query --spaces`, keyed by the CGS Space id both sides agree on, rather than derived
+  from `Spaces.idsAndIndexes`: the command that runs the move numbers desktops itself, and with several displays the two
+  enumerations are not guaranteed to agree. Reordering desktops has no public API, so
   unlike a window move this one is executed by yabai's scripting addition inside Dock; when that addition is not
   loaded, the refusal is logged with yabai's own message and the desktop order is left alone. Releasing on the
   grabbed column, or travelling less than 6 points, is a click on the handle and moves nothing.

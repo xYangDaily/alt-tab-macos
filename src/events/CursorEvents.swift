@@ -193,16 +193,13 @@ class CursorEvents {
         guard let source = fromColumn else { return false }
         guard let target = TilesView.column(at: location),
               let move = DragAndDropResolver.spaceReorder(fromSpaceId: TilesView.spaceId(inColumn: source),
-                  toSpaceId: TilesView.spaceId(inColumn: target), dragDistance: dragDistance),
-              let from = Spaces.idsAndIndexes.first(where: { $0.0 == move.from })?.1,
-              let to = Spaces.idsAndIndexes.first(where: { $0.0 == move.to })?.1 else { return true }
-        Logger.info { "space-reorder: moving Space \(from) to position \(to)" }
-        YabaiBridge.reorderSpace(fromIndex: from, toIndex: to) { moved, message in
+                  toSpaceId: TilesView.spaceId(inColumn: target), dragDistance: dragDistance) else { return true }
+        YabaiBridge.reorderSpace(fromSpaceId: move.from, toSpaceId: move.to) { moved, message in
             guard !moved else {
                 DispatchQueue.main.async { App.refreshAfterSpaceReorder() }
                 return
             }
-            Logger.error { "could not move Space \(from) to \(to): \(message)" }
+            Logger.error { "could not move the Space \(move.from) next to \(move.to): \(message)" }
         }
         return true
     }

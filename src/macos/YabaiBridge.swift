@@ -93,6 +93,40 @@ enum YabaiBridge {
         }
     }
 
+    /// Moves the desktop holding `fromSpaceId` to the position of the one holding `toSpaceId`. The numbers are looked
+    /// up in yabai's own `query --spaces` rather than derived from `Spaces.idsAndIndexes`: the command that executes the
+    /// move numbers desktops itself, and with several displays the two enumerations are not guaranteed to agree. The
+    /// Space ids are the CGS ones in both, so they are the stable key.
+    static func reorderSpace(fromSpaceId: UInt64, toSpaceId: UInt64, then: @escaping (Bool, String) -> Void) {
+        guard let executable = executableURL else { return then(false, "no yabai executable found") }
+        queue.async {
+            guard probe(executable) else {
+                return then(false, "yabai is not answering; start its daemon (yabai --start-service)")
+            }
+            run(executable, ["-m", "query", "--spaces"]) { succeeded, output in
+                guard succeeded, let indexes = spaceIndexes(output) else {
+                    return then(false, "could not read the desktop numbering from yabai")
+                }
+                guard let from = indexes[fromSpaceId], let to = indexes[toSpaceId] else {
+                    return then(false, "yabai does not know both desktops")
+                }
+                run(executable, ["-m", "space", from.description, "--move", to.description], then: then)
+            }
+        }
+    }
+
+    /// The position yabai gives each Space, keyed by Space id.
+    private static func spaceIndexes(_ json: String) -> [UInt64: Int]? {
+        guard let data = json.data(using: .utf8),
+              let spaces = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return nil }
+        var indexes = [UInt64: Int]()
+        for space in spaces {
+            guard let id = space["id"] as? NSNumber, let index = space["index"] as? NSNumber else { continue }
+            indexes[id.uint64Value] = index.intValue
+        }
+        return indexes
+    }
+
     private static let labelsMaxAge: TimeInterval = 10
     private static var labelCache: (labels: [UInt64: String], at: DispatchTime)?
 
