@@ -21,6 +21,9 @@ class CursorEvents {
     private static var mouseDownTitleBarColumn: Int?
     /// Whether the press landed on the control that adds a desktop, and the one whose × it landed on.
     private static var mouseDownAddSpace = false
+    /// Where the press landed, in the grid's coordinates: a desktop follows the pointer from that point, so a grab near
+    /// the edge of its handle does not make it jump to the cursor.
+    private static var mouseDownOverlayX: CGFloat?
     private static var mouseDownCloseSpaceId: UInt64?
     private static weak var windowDragHoverTarget: TileView?
     private static var mouseDownInsideSearchField = false
@@ -186,16 +189,24 @@ class CursorEvents {
     /// A grabbed title bar carries its desktop sideways: the column under the pointer is where it would land, and the
     /// bar of that Space lights up as the target. Nothing is moved until the button is released.
     private static func dragSpaceTitleBar(to point: CGPoint) -> Unmanaged<CGEvent>? {
-        guard dragDistance(point) >= DragAndDropResolver.windowDragThreshold,
-              let source = mouseDownTitleBarColumn else { return nil }
-        TilesView.setSpaceDrag(sourceSpaceId: TilesView.spaceId(inColumn: source),
-            targetSpaceId: TilesView.column(at: overlayLocation(point)).flatMap { TilesView.spaceId(inColumn: $0) })
+        guard dragDistance(point) >= DragAndDropResolver.windowDragThreshold else { return nil }
+        dragSpaceTitleBar(toOverlayX: overlayLocation(point).x)
         return nil
+    }
+
+    /// Carries the grabbed desktop with the pointer, in the grid's coordinates. The block follows from where it was
+    /// grabbed, so it does not jump to the cursor, and the columns it passes slide into the place it left.
+    static func dragSpaceTitleBar(toOverlayX pointerX: CGFloat) {
+        guard let source = mouseDownTitleBarColumn, let grabX = mouseDownOverlayX,
+              let spaceId = TilesView.spaceId(inColumn: source) else { return }
+        if !TilesView.isSpaceDragActive { TilesView.beginSpaceDrag(spaceId: spaceId, pointerX: grabX) }
+        TilesView.updateSpaceDrag(pointerX: pointerX)
     }
 
     /// The two controls drawn over the grid answer the press themselves; the rest of a title bar is the handle that
     /// carries its desktop, so a press on its × must not also arm a drag.
     static func pressControl(at location: CGPoint) {
+        mouseDownOverlayX = location.x
         mouseDownAddSpace = TilesView.isAddSpaceControl(at: location)
         mouseDownCloseSpaceId = TilesView.closeButtonSpaceId(at: location)
         TilesView.setCloseButtonPressed(mouseDownCloseSpaceId)
@@ -243,12 +254,14 @@ class CursorEvents {
         guard let target = TilesView.column(at: location),
               let move = DragAndDropResolver.spaceReorder(fromSpaceId: TilesView.spaceId(inColumn: source),
                   toSpaceId: TilesView.spaceId(inColumn: target), dragDistance: dragDistance) else { return true }
+        // The columns are already arranged as the drop will leave them; the layout that follows the move only has to
+        // confirm it.
+        TilesView.endSpaceDrag()
         YabaiBridge.reorderSpace(fromSpaceId: move.from, toSpaceId: move.to) { moved, message in
-            guard !moved else {
-                DispatchQueue.main.async { App.refreshAfterSpaceChange() }
-                return
-            }
-            Logger.error { "could not move the Space \(move.from) next to \(move.to): \(message)" }
+            if !moved { Logger.error { "could not move the Space \(move.from) next to \(move.to): \(message)" } }
+            // Refreshed either way: on success it confirms the arrangement the drag previewed, on failure it takes the
+            // preview back off the screen.
+            DispatchQueue.main.async { App.refreshAfterSpaceChange() }
         }
         return true
     }
@@ -297,6 +310,8 @@ class CursorEvents {
         mouseDownTitleBarColumn = nil
         mouseDownAddSpace = false
         mouseDownCloseSpaceId = nil
+        mouseDownOverlayX = nil
+        TilesView.endSpaceDrag()
         TilesView.setCloseButtonPressed(nil)
         TilesView.setAddSpacePressed(false)
         windowDragHoverTarget = nil

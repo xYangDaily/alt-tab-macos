@@ -65,6 +65,8 @@ class CliServer {
 
     // main.sync is safe here: the main thread never synchronously waits on the CLI thread
     static func executeCommandAndSendReponse(_ rawValue: String) -> Codable {
+        // These only read the Space layout and spawn yabai; everything that touches views runs below, on the main
+        // thread, because AppKit's layout engine is main-only and asserts off it.
         #if DEBUG
         // Runs off-main like the rest of the process-spawning diagnostics, and answers with the outcome so a test can
         // tell "yabai moved it" from "there is no yabai here".
@@ -73,12 +75,6 @@ class CliServer {
         }
         if rawValue.hasPrefix("--qa-space-reorder=") {
             return qaSpaceReorder(String(rawValue.dropFirst("--qa-space-reorder=".count)))
-        }
-        if rawValue.hasPrefix("--qa-control-click=") {
-            return qaControlClick(String(rawValue.dropFirst("--qa-control-click=".count)))
-        }
-        if rawValue.hasPrefix("--qa-title-reorder=") {
-            return qaTitleReorder(String(rawValue.dropFirst("--qa-title-reorder=".count)))
         }
         #endif
         var output: Codable = ""
@@ -124,6 +120,15 @@ class CliServer {
         }
         if rawValue == "--qa-slots" {
             return spaceSlots()
+        }
+        if rawValue.hasPrefix("--qa-title-reorder=") {
+            return qaTitleReorder(String(rawValue.dropFirst("--qa-title-reorder=".count)))
+        }
+        if rawValue.hasPrefix("--qa-control-click=") {
+            return qaControlClick(String(rawValue.dropFirst("--qa-control-click=".count)))
+        }
+        if rawValue.hasPrefix("--qa-space-drag=") {
+            return qaSpaceDrag(String(rawValue.dropFirst("--qa-space-drag=".count)))
         }
         // Shows and dismisses the grid without a keyboard shortcut: the layout that matters for cross-Space work only
         // exists while the panel is up, so a check of it needs a way to raise the panel it is not driving.
@@ -486,6 +491,38 @@ class CliServer {
         return QaSpaceReorder(from: from, to: to, moved: moved, output: output)
     }
 
+    private struct QaSpaceDragStep: Codable {
+        var pointerX: CGFloat
+        /// Left edge of every column's handle, in column order. Reading it from the views is the point: it shows the
+        /// columns actually moved, not just that the arithmetic was asked for.
+        var handleX: [CGFloat]
+    }
+
+    private struct QaSpaceDrag: Codable {
+        var steps: [QaSpaceDragStep]
+        var afterDrop: [CGFloat]
+    }
+
+    /// Drags a desktop with synthetic pointer positions (`--qa-space-drag=<spaceId>:<x1>,<x2>,...`), reporting every
+    /// column's handle position after each step, and again after the drop.
+    private static func qaSpaceDrag(_ argument: String) -> Codable {
+        let parts = argument.split(separator: ":")
+        let positions = parts.count == 2 ? parts[1].split(separator: ",").compactMap { Double($0) } : []
+        guard parts.count == 2, let spaceId = UInt64(parts[0]), let first = positions.first,
+              let bar = TilesView.titleBarFramesForQa.first(where: { $0.spaceId == spaceId }) else { return error }
+        // The press goes through the same handler the mouse tap uses, on the grabbed desktop's own handle.
+        CursorEvents.pressControl(at: CGPoint(x: first, y: bar.frame.midY))
+        var steps = [QaSpaceDragStep(pointerX: first, handleX: TilesView.handleOriginsForQa)]
+        for position in positions.dropFirst() {
+            CursorEvents.dragSpaceTitleBar(toOverlayX: position)
+            steps.append(QaSpaceDragStep(pointerX: position, handleX: TilesView.handleOriginsForQa))
+        }
+        CursorEvents.resetWindowDragState()
+        // Put the panel back where the real Space order says it belongs: the probe never asked yabai for the move.
+        TilesView.updateItemsAndLayout(nil)
+        return QaSpaceDrag(steps: steps, afterDrop: TilesView.handleOriginsForQa)
+    }
+
     private struct QaControlClick: Codable {
         var addSpace: Bool
         var destroyedSpaceId: UInt64?
@@ -768,7 +805,8 @@ class CliClient {
             if args[1] == "--qa-state" || args[1] == "--qa-slots" || args[1] == "--qa-telemetry" || args[1].hasPrefix("--qa-mark=")
                 || args[1] == "--qa-show" || args[1] == "--qa-hide"
                 || args[1].hasPrefix("--qa-yabai-move=") || args[1].hasPrefix("--qa-space-reorder=")
-                || args[1].hasPrefix("--qa-title-reorder=") || args[1].hasPrefix("--qa-control-click=") {
+                || args[1].hasPrefix("--qa-title-reorder=") || args[1].hasPrefix("--qa-control-click=")
+                || args[1].hasPrefix("--qa-space-drag=") {
                 return args[1]
             }
             #endif

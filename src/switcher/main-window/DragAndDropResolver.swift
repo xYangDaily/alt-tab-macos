@@ -66,6 +66,16 @@ enum DragAndDropResolver {
         return targetSpaceId
     }
 
+    /// The column whose slot a dragged desktop should take, given the centre of the block the pointer is carrying and
+    /// the columns' original centres. The nearest centre wins, so a desktop swaps with its neighbour as the grabbed
+    /// block passes the halfway point between them — the same rule a reorderable list uses.
+    static func nearestColumn(to center: CGFloat, among centers: [CGFloat]) -> Int? {
+        let closest = centers.enumerated()
+            .filter { abs($0.element - center).isFinite }
+            .min { abs($0.element - center) < abs($1.element - center) }
+        return closest?.offset
+    }
+
     /// The desktop pair a title-bar drag moves: the grabbed Space, and the one whose column it was released on. `nil`
     /// means "not a reorder" — the press did not grab a bar, the pointer never travelled, or it came back to the same
     /// column, which is a click on the handle rather than a move.

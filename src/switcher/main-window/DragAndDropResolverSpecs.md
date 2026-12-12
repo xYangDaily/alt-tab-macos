@@ -92,6 +92,16 @@ Mirrors `DragAndDropResolverTests.swift` 1:1.
 - **testWindowDragNeedsAMovableWindowAndBothSpaces** — a fullscreen window, or a missing source/target Space, rejects it.
 
 ### G. Moving a whole Space by its title bar
+While the handle is dragged, the desktop is carried as one block — its handle, its cards and its slot move together —
+and the columns it passes slide into the place it left, animated, so the grid shows the arrangement the drop will
+produce. Which column it trades with is decided by `nearestColumn`: the grabbed block's centre against the columns'
+original centres, so the swap happens at the halfway point and a block dragged back returns the columns it passed.
+Releasing on its own column is a click on the handle and puts everything back.
+
+- **testDraggedDesktopTargetsTheNearestColumn** — the grabbed desktop targets the column whose centre is nearest.
+- **testDraggedDesktopOnTheBoundaryKeepsTheEarlierColumn** — exactly halfway keeps the earlier column, so it cannot
+  flicker between two slots.
+- **testDraggedDesktopStopsAtTheEnds** — past either end the outermost column is the target; no columns means none.
 - **testTitleBarDragPastThresholdOnAnotherColumnIsAReorder** — a drag from one title bar to another column names both
   Spaces.
 - **testTitleBarDragBackOnItsOwnColumnDoesNotReorder** — releasing on the grabbed column is a click, not a move.

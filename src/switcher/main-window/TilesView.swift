@@ -34,6 +34,19 @@ class TilesView {
     /// Desktop names the user set through `yabai -m space --label`. Empty until the first query answers, and for the
     /// many users who never name a Space.
     private static var spaceNames = [UInt64: String]()
+
+    /// A desktop being dragged. Every offset is measured from `frames`, the layout as it stood when the drag began, so
+    /// a retarget mid-drag cannot accumulate drift from frames that are already moving.
+    private struct SpaceDragPreview {
+        let spaceId: UInt64
+        let column: Int
+        let frames: [CGRect]
+        let pointerStartX: CGFloat
+        var targetColumn: Int
+        /// The offset already applied to each column.
+        var applied: [CGFloat]
+    }
+    private static var spaceDrag: SpaceDragPreview?
     static var thumbnailsWidth = CGFloat(0.0)
     static var thumbnailsHeight = CGFloat(0.0)
     static var layoutCache = LayoutCache()
@@ -760,6 +773,11 @@ class TilesView {
     /// What each title bar currently reads, in the same order.
     static var titleBarNamesForQa: [String] { spaceTitleBars.filter { !$0.isHidden }.map(\.name) }
 
+    /// The left edge of each column's handle, for the `--qa-space-drag` diagnostic.
+    static var handleOriginsForQa: [CGFloat] {
+        spaceTitleBars.filter { !$0.isHidden }.map { $0.frame.minX }
+    }
+
     /// Where the add-desktop control is, and the × of every title bar, for the `--qa-slots` diagnostic.
     static var addSpaceFrameForQa: CGRect? { addSpaceButton.isHidden ? nil : addSpaceFrame }
     static var closeButtonFramesForQa: [(spaceId: UInt64, frame: CGRect)] {
@@ -812,6 +830,99 @@ class TilesView {
             if rect.contains(location) { return view.spaceId }
         }
         return nil
+    }
+
+    static var isSpaceDragActive: Bool { spaceDrag != nil }
+
+    /// Starts following the pointer with the whole column of `spaceId`: its handle, its cards and its slot. The dashed
+    /// outlines below the cards are put away for the duration — they mark where a *card* can be dropped, which is not
+    /// what this gesture is about, and they would be left behind by the columns sliding around.
+    static func beginSpaceDrag(spaceId: UInt64, pointerX: CGFloat) {
+        guard let column = columnSpaceIds.firstIndex(of: spaceId), columnFrames.count == columnSpaceIds.count,
+              columnFrames.indices.contains(column) else { return }
+        spaceDrag = SpaceDragPreview(spaceId: spaceId, column: column, frames: columnFrames,
+            pointerStartX: pointerX, targetColumn: column, applied: Array(repeating: 0, count: columnFrames.count))
+        bringToFront(column)
+        thumbnailOverView.setBlankZones([])
+        updateSpaceDrag(pointerX: pointerX)
+    }
+
+    /// Carries the grabbed column with the pointer and lets the columns it passes slide into the place it left, so the
+    /// arrangement on screen is the one the drop will produce.
+    static func updateSpaceDrag(pointerX: CGFloat) {
+        guard var drag = spaceDrag else { return }
+        let offset = pointerX - drag.pointerStartX
+        let previousTarget = drag.targetColumn
+        drag.targetColumn = DragAndDropResolver.nearestColumn(to: drag.frames[drag.column].midX + offset,
+            among: drag.frames.map(\.midX)) ?? drag.column
+        spaceDrag = drag
+        applySpaceDrag(drag, draggedX: drag.frames[drag.column].minX + offset,
+            animateOthers: drag.targetColumn != previousTarget, animateDragged: false)
+    }
+
+    /// Puts the grabbed desktop down on the slot it is about to be dropped on, so the layout that follows the move has
+    /// nothing left to jump over. Also the way out of a gesture that turns out not to be a move: without a retarget the
+    /// column simply goes back where it started.
+    static func endSpaceDrag() {
+        guard let drag = spaceDrag else { return }
+        spaceDrag = nil
+        applySpaceDrag(drag, draggedX: nil, animateOthers: false, animateDragged: true)
+        thumbnailOverView.setBlankZones(blankColumnFrames.compactMap { $0 })
+    }
+
+    private static func applySpaceDrag(_ drag: SpaceDragPreview, draggedX: CGFloat?,
+                                       animateOthers: Bool, animateDragged: Bool) {
+        guard let origins = TileGridLayout.reorderedColumnOrigins(drag.frames, padding: Appearance.interCellPadding,
+            from: drag.column, to: drag.targetColumn,
+            isLeftToRight: App.shared.userInterfaceLayoutDirection == .leftToRight) else { return }
+        var applied = drag.applied
+        for column in drag.frames.indices {
+            let x = column == drag.column ? (draggedX ?? origins[column]) : origins[column]
+            let offset = x - drag.frames[column].minX
+            shiftColumn(column, by: offset - applied[column],
+                animated: column == drag.column ? animateDragged : animateOthers)
+            applied[column] = offset
+        }
+        spaceDrag?.applied = applied
+    }
+
+    /// Moves every view of one desktop together, which is what makes it read as one block: the handle, the cards and
+    /// the slot of a column are separate views that only the Space they belong to ties together.
+    private static func shiftColumn(_ column: Int, by dx: CGFloat, animated: Bool) {
+        guard columnSpaceIds.indices.contains(column), abs(dx) > 0.5 else { return }
+        let views = views(inColumn: column)
+        guard !views.isEmpty else { return }
+        guard animated else {
+            for view in views { shift(view, by: dx) }
+            return
+        }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.18
+            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            for view in views { shift(view.animator(), by: dx) }
+        }
+    }
+
+    /// Lifts the grabbed desktop over the others, just under the overlay that owns the hover controls, so it passes
+    /// over the columns it is being dragged across rather than under them.
+    private static func bringToFront(_ column: Int) {
+        guard let document = scrollView.documentView else { return }
+        for view in views(inColumn: column) {
+            view.removeFromSuperview()
+            document.addSubview(view, positioned: .below, relativeTo: thumbnailOverView)
+        }
+    }
+
+    private static func views(inColumn column: Int) -> [NSView] {
+        let spaceId = columnSpaceIds[column]
+        let titleBars = spaceTitleBars.filter { !$0.isHidden && $0.spaceId == spaceId }
+        let cards = recycledViews.filter { $0.spaceId == spaceId && $0.superview != nil }
+        let slots = spaceSlotViews.filter { !$0.isHidden && $0.spaceId == spaceId }
+        return titleBars + cards + slots
+    }
+
+    private static func shift(_ view: NSView, by dx: CGFloat) {
+        view.frame.origin.x += dx
     }
 
     static func setCloseButtonPressed(_ spaceId: UInt64?) {

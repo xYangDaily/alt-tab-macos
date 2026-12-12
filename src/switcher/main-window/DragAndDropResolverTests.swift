@@ -172,6 +172,28 @@ final class DragAndDropResolverTests: XCTestCase {
             dragDistance: DragAndDropResolver.windowDragThreshold))
     }
 
+    /// While a desktop is carried, the column it should trade places with is the nearest one: the swap happens as the
+    /// grabbed block passes the halfway point, the rule every reorderable list uses.
+    func testDraggedDesktopTargetsTheNearestColumn() {
+        let centers = [CGFloat(104), 312, 520]
+        XCTAssertEqual(DragAndDropResolver.nearestColumn(to: 90, among: centers), 0)
+        XCTAssertEqual(DragAndDropResolver.nearestColumn(to: 330, among: centers), 1)
+        XCTAssertEqual(DragAndDropResolver.nearestColumn(to: 500, among: centers), 2)
+    }
+
+    /// Exactly halfway the further column wins by `min`'s tie-break staying put, so a desktop cannot flicker between two
+    /// slots while the pointer rests on the boundary.
+    func testDraggedDesktopOnTheBoundaryKeepsTheEarlierColumn() {
+        XCTAssertEqual(DragAndDropResolver.nearestColumn(to: 208, among: [104, 312]), 0)
+    }
+
+    /// Dragged past either end, the outermost column is the target rather than an index that does not exist.
+    func testDraggedDesktopStopsAtTheEnds() {
+        XCTAssertEqual(DragAndDropResolver.nearestColumn(to: -900, among: [104, 312, 520]), 0)
+        XCTAssertEqual(DragAndDropResolver.nearestColumn(to: 5000, among: [104, 312, 520]), 2)
+        XCTAssertNil(DragAndDropResolver.nearestColumn(to: 10, among: []))
+    }
+
     func testUseCaseAutoSelectTimerSurvivesJitterButRearmsOnMove() {
         // dragging always runs the timer (no preference gate, unlike hover); jitter keeps it, a real move re-arms
         XCTAssertEqual(DragAndDropResolver.dragOver(hasTarget: true, pastDeadzone: true, targetChanged: false, movedBeyondResetRadius: false), .track(restartTimer: false))

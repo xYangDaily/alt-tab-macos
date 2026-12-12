@@ -478,6 +478,31 @@ final class TileGridLayoutTests: XCTestCase {
         XCTAssertEqual(rtl.trailingFrame, CGRect(x: 5, y: 5, width: 20, height: 50))
     }
 
+    /// The preview of a move packs the columns the way the real layout does, so what is drawn during a drag is what the
+    /// layout after the move will show.
+    func testReorderedColumnOriginsPackLikeTheRealLayout() {
+        let frames = [CGRect(x: 5, y: 0, width: 40, height: 50),
+                      CGRect(x: 50, y: 0, width: 40, height: 50),
+                      CGRect(x: 95, y: 0, width: 40, height: 50)]
+        XCTAssertEqual(TileGridLayout.reorderedColumnOrigins(frames, padding: 5, from: 0, to: 2,
+            isLeftToRight: true), [95, 5, 50])
+        XCTAssertEqual(TileGridLayout.reorderedColumnOrigins(frames, padding: 5, from: 2, to: 0,
+            isLeftToRight: true), [50, 95, 5])
+        XCTAssertEqual(TileGridLayout.reorderedColumnOrigins(frames, padding: 5, from: 1, to: 1,
+            isLeftToRight: true), [5, 50, 95])
+        XCTAssertNil(TileGridLayout.reorderedColumnOrigins(frames, padding: 5, from: 0, to: 3,
+            isLeftToRight: true))
+    }
+
+    /// RTL packs towards the left, so the same move mirrors.
+    func testReorderedColumnOriginsMirrorInRtl() {
+        let frames = [CGRect(x: 95, y: 0, width: 40, height: 50),
+                      CGRect(x: 50, y: 0, width: 40, height: 50),
+                      CGRect(x: 5, y: 0, width: 40, height: 50)]
+        XCTAssertEqual(TileGridLayout.reorderedColumnOrigins(frames, padding: 5, from: 0, to: 2,
+            isLeftToRight: false), [5, 95, 50])
+    }
+
     /// Each desktop column uses its widest tile, centers narrower tiles, and mirrors desktop order in RTL.
     func testDesktopColumnsUseTheirWidestTileAndMirrorInRtl() {
         let columns = [[40, 80], [60]] as [[CGFloat]]

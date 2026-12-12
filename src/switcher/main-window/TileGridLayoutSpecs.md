@@ -162,3 +162,9 @@ Coverage spans the grid, tile presentation and the actual AppKit panel.
   `columnSpaceIds`.
 - **testAddControlIsOmittedWithoutAWidth** — the default 0 reports no control.
 - **testAddControlMirrorsInRtl** — the control follows the desktop order in RTL, staying past the last column.
+`reorderedColumnOrigins` answers where every column would sit if one were moved, using the same packing as
+`columnFrames` — that is what lets a drag draw the arrangement the drop will produce without laying the grid out again.
+
+- **testReorderedColumnOriginsPackLikeTheRealLayout** — `reorderedColumnOrigins` repacks the columns exactly as
+  `columnFrames` does for the drop (forward, backward, identity), and refuses an index that is not a column.
+- **testReorderedColumnOriginsMirrorInRtl** — the same move packs towards the left in RTL.

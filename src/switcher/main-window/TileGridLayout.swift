@@ -324,6 +324,26 @@ enum TileGridLayout {
             maxY: firstRowY + CGFloat(rowCount) * (tileHeight + padding) + bottomInset)
     }
 
+    /// Where every column sits when the one at `from` is dropped at `to`, measured the way `columnFrames` is: the
+    /// columns pack from the first one's edge with `padding` between them, so a preview of a move can be drawn without
+    /// laying the grid out again. `from == to` answers the arrangement as it stands. `nil` only for an index that is
+    /// not a column.
+    static func reorderedColumnOrigins(_ frames: [CGRect], padding: CGFloat, from: Int, to: Int,
+                                       isLeftToRight: Bool) -> [CGFloat]? {
+        guard frames.indices.contains(from), frames.indices.contains(to),
+              let first = frames.first else { return nil }
+        var order = Array(frames.indices)
+        order.insert(order.remove(at: from), at: to)
+        var origins = [CGFloat](repeating: 0, count: frames.count)
+        var advance = isLeftToRight ? first.minX : first.maxX
+        for index in order {
+            let width = frames[index].width
+            origins[index] = isLeftToRight ? advance : advance - width
+            advance += (isLeftToRight ? 1 : -1) * (width + padding)
+        }
+        return origins
+    }
+
     static func centeringOffset<Widths: Collection>(_ widths: Widths, padding: CGFloat, within: CGFloat) -> CGFloat where Widths.Element == CGFloat {
         guard !widths.isEmpty else { return 0 }
         let rowWidth = widths.reduce(padding) { $0 + $1 + padding }
