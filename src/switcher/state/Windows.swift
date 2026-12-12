@@ -388,8 +388,10 @@ class Windows {
         guard let session = SwitcherSession.current else { return }
         guard list.contains(where: { shouldDisplay($0) }) else { return }
         let selectedIndex = selectedWindow().flatMap { index(of: $0, hint: session.selectedIndex) } ?? min(session.selectedIndex, list.count - 1)
+        let scope = Preferences.cycleScope(session.shortcutIndex)
+        let currentSpaceId = Spaces.currentSpaceId
         session.userPickedSelection = true  // from here the selection is the USER's pick, not the default
-        guard let nextIndex = selectedWindowIndexAfterCycling(step, from: selectedIndex, session: session) else { return }
+        guard let nextIndex = selectedWindowIndexAfterCycling(step, from: selectedIndex, scope: scope, currentSpaceId: currentSpaceId) else { return }
         // don't wrap-around at the end, if key-repeat
         if (((step > 0 && nextIndex < selectedIndex) || (step < 0 && nextIndex > selectedIndex)) &&
             (!allowWrap || ATShortcut.lastEventIsARepeat || !KeyRepeatTimer.timerIsSuspended))
@@ -397,7 +399,7 @@ class Windows {
                || (!allowWrap && list[nextIndex].rowIndex != list[selectedIndex].rowIndex) {
             return
         }
-        updateSelectedAndHoveredWindowIndex(nextIndex)
+        updateSelectedAndHoveredWindowIndex(nextIndex, false, spaceId: scope == .currentSpace ? currentSpaceId : nil)
     }
 
     /// The selected window plus up to `radius` displayed windows on each side in cycling order (wrapping
@@ -424,9 +426,8 @@ class Windows {
         return ids
     }
 
-    private static func selectedWindowIndexAfterCycling(_ step: Int, from index: Int, session: SwitcherSession) -> Int? {
-        let scope = Preferences.cycleScope(session.shortcutIndex)
-        let currentSpaceId = Spaces.currentSpaceId
+    private static func selectedWindowIndexAfterCycling(_ step: Int, from index: Int,
+                                                        scope: WindowCycleScopePreference, currentSpaceId: CGSSpaceID) -> Int? {
         return WindowCyclingResolver.nextIndex(count: list.count, from: index, step: step) { target in
             let window = list[target]
             guard shouldDisplay(window) else { return false }

@@ -30,12 +30,15 @@
 "All Windows" = "ทุกหน้าต่าง";
 "Allowed" = "อนุญาต";
 "Alphabetical Order" = "เรียงตามตัวอักษร";
+"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab ไม่สามารถเข้าถึงแป้นพิมพ์หรือเมาส์ได้ คุณสามารถลองอีกครั้งหรือออกจาก AltTab";
+"AltTab couldn’t start." = "ไม่สามารถเริ่ม AltTab ได้";
 "AltTab crashed last time you used it. Sending a crash report will help get the issue fixed" = "AltTab ขัดข้องในการใช้งานครั้งล่าสุด การส่งรายงานการขัดข้องจะช่วยแก้ไขปัญหา";
 "AltTab is ready" = "AltTab พร้อมแล้ว";
 "AltTab is running without Screen Recording permissions. %@ won’t show." = "AltTab กำลังทำงานโดยไม่มีสิทธิ์การบันทึกหน้าจอ %@จะไม่แสดง";
 "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "ไฟล์การตั้งค่าของ AltTab เป็นลิงก์สัญลักษณ์ macOS ไม่รองรับลิงก์สัญลักษณ์สำหรับการตั้งค่า โปรดใช้ไฟล์ที่ถูกต้องแทนลิงก์สัญลักษณ์ที่นี่:";
 "AltTab preferences file isn’t writable by your account. Please fix ownership and permissions of the file here:" = "ไฟล์การตั้งค่าของ AltTab ไม่สามารถเขียนได้ด้วยบัญชีของคุณ โปรดแก้ไขเจ้าของและสิทธิ์ของไฟล์ที่นี่:";
 "AltTab Pro" = "AltTab Pro";
+"AltTab Pro is still here" = "AltTab Pro ยังพร้อมให้คุณใช้งาน";
 "AltTab requires some permissions" = "AltTab ต้องการสิทธิ์บางอย่าง";
 "AltTab requires this permission to focus windows for you." = "AltTab ต้องการสิทธิ์นี้เพื่อนำหน้าต่างขึ้นมาด้านหน้าให้คุณ";
 "AltTab requires this permission to show you pictures of each window." = "AltTab ต้องการสิทธิ์นี้เพื่อแสดงภาพของแต่ละหน้าต่างให้คุณ";
@@ -86,8 +89,10 @@
 "Couldn't submit feedback" = "ไม่สามารถส่งคำติชม";
 "Crash reports policy" = "นโยบายรายงานการขัดข้อง";
 "Create GitHub issue" = "สร้างปัญหาบน GitHub";
+"Current Space" = "Space ปัจจุบัน";
 "Cursor follows focus" = "เคอร์เซอร์ตามโฟกัส";
 "Customize more…" = "ปรับแต่งเพิ่มเติม…";
+"Cycle windows within" = "สลับหน้าต่างภายใน";
 "Dark" = "มืด";
 "Dark Mode, live preview, window controls, trackpad gestures, and more" = "โหมดมืด การแสดงตัวอย่างสด การควบคุมหน้าต่าง ท่าทางแทร็คแพด และอื่นๆ";
 "Deactivate and activate here" = "ปิดใช้งานและเปิดใช้งานที่นี่";
@@ -189,6 +194,7 @@
 "No Window" = "ไม่มีหน้าต่าง";
 "Non-active apps" = "แอปที่ไม่ได้ทำงานอยู่";
 "Non-visible Spaces" = "พื้นที่ทำงานที่ไม่ได้แสดง";
+"Not now" = "ไม่ใช่ตอนนี้";
 "Notes" = "โน้ต";
 "Notes — List" = "โน้ต — รายการ";
 "OK" = "ตกลง";
@@ -238,6 +244,7 @@
 "Screen showing AltTab" = "หน้าจอที่แสดง AltTab";
 "Search" = "ค้นหา";
 "Search — find a window by typing" = "ค้นหา — ค้นหาหน้าต่างด้วยการพิมพ์";
+"Search, extra shortcuts and App Icons are a one-time purchase away." = "การค้นหา ปุ่มลัดเพิ่มเติม และไอคอนแอป พร้อมให้ใช้งานด้วยการซื้อเพียงครั้งเดียว";
 "Searches started during your trial: %@" = "จำนวนการค้นหาที่เริ่มระหว่างทดลองใช้: %@";
 "See your windows in a compact list" = "ดูหน้าต่างของคุณในรายการแบบกะทัดรัด";
 "Select next window" = "เลือกหน้าต่างถัดไป";
@@ -309,6 +316,7 @@
 "Trip checklist" = "รายการเดินทาง";
 "Trip list" = "ของใช้";
 "Try a different window style" = "ลองรูปแบบหน้าต่างอื่น";
+"Try again" = "ลองอีกครั้ง";
 "Try all four Pro features." = "ลองคุณสมบัติ Pro ทั้งสี่อย่าง";
 "Try it right now" = "ลองเลยตอนนี้";
 "Unassign existing shortcut and continue" = "ยกเลิกการกำหนดทางลัดที่มีอยู่และดำเนินการต่อ";
@@ -357,20 +365,8 @@
 "You may need to disable some conflicting system gestures" = "คุณอาจต้องปิดท่าทางของระบบบางอย่างที่ขัดแย้งกัน";
 "You reached for AltTab Pro this week" = "สัปดาห์นี้คุณลองใช้ AltTab Pro";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "คุณใช้งานเวอร์ชัน %1$@ อยู่ มีเวอร์ชัน %2$@ ให้ใช้งาน ข้อบกพร่องที่คุณเห็นอาจได้รับการแก้ไขแล้ว — โปรดอัปเดตก่อนและตรวจสอบก่อนรายงาน";
+"You've used AltTab %@ times over the last %d months." = "คุณใช้ AltTab %1$@ ครั้งในช่วง %2$d เดือนที่ผ่านมา";
 "Your AltTab Pro trial has ended" = "ช่วงทดลองใช้ AltTab Pro สิ้นสุดแล้ว";
 "Your feedback will be submitted as a public GitHub issue." = "คำติชมของคุณจะถูกส่งเป็นปัญหาสาธารณะบน GitHub";
 "Your Pro trial starts when AltTab is ready" = "ช่วงทดลองใช้ Pro จะเริ่มเมื่อ AltTab พร้อมใช้งาน";
 "Your settings reset every time AltTab restarts." = "การตั้งค่าของคุณจะถูกรีเซ็ตทุกครั้งที่ AltTab เริ่มทำงานใหม่";
-
-/* Startup recovery */
-"AltTab couldn’t start." = "ไม่สามารถเริ่ม AltTab ได้";
-
-/* Startup recovery */
-"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab ไม่สามารถเข้าถึงแป้นพิมพ์หรือเมาส์ได้ คุณสามารถลองอีกครั้งหรือออกจาก AltTab";
-
-/* Startup recovery */
-"Try again" = "ลองอีกครั้ง";
-"AltTab Pro is still here" = "AltTab Pro ยังพร้อมให้คุณใช้งาน";
-"Not now" = "ไม่ใช่ตอนนี้";
-"Search, extra shortcuts and App Icons are a one-time purchase away." = "การค้นหา ปุ่มลัดเพิ่มเติม และไอคอนแอป พร้อมให้ใช้งานด้วยการซื้อเพียงครั้งเดียว";
-"You've used AltTab %@ times over the last %d months." = "คุณใช้ AltTab %1$@ ครั้งในช่วง %2$d เดือนที่ผ่านมา";

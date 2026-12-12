@@ -30,12 +30,15 @@
 "All Windows" = "Toutes les fenêtres";
 "Allowed" = "Autorisé";
 "Alphabetical Order" = "Ordre alphabétique";
+"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab n’a pas pu accéder au clavier ou à la souris. Vous pouvez réessayer ou quitter AltTab.";
+"AltTab couldn’t start." = "AltTab n’a pas pu démarrer.";
 "AltTab crashed last time you used it. Sending a crash report will help get the issue fixed" = "AltTab a planté lors de votre dernière utilisation. Envoyer un rapport de plantage aidera à résoudre le problème";
 "AltTab is ready" = "AltTab est prêt";
 "AltTab is running without Screen Recording permissions. %@ won’t show." = "AltTab fonctionne sans l'autorisation d'enregistrement de l'écran. %@ ne s'afficheront pas.";
 "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "Le fichier de réglages d'AltTab est un lien symbolique. macOS ne prend pas en charge les liens symboliques pour les réglages. Veuillez utiliser un fichier valide au lieu d'un lien symbolique ici :";
 "AltTab preferences file isn’t writable by your account. Please fix ownership and permissions of the file here:" = "Le fichier de réglages d'AltTab n'est pas accessible en écriture par votre compte. Veuillez corriger le propriétaire et les autorisations du fichier ici :";
 "AltTab Pro" = "AltTab Pro";
+"AltTab Pro is still here" = "AltTab Pro est toujours là";
 "AltTab requires some permissions" = "AltTab a besoin de quelques autorisations";
 "AltTab requires this permission to focus windows for you." = "AltTab a besoin de cette autorisation pour mettre les fenêtres au premier plan.";
 "AltTab requires this permission to show you pictures of each window." = "AltTab a besoin de cette autorisation pour vous montrer un aperçu de chaque fenêtre.";
@@ -86,8 +89,10 @@
 "Couldn't submit feedback" = "Impossible d'envoyer le commentaire";
 "Crash reports policy" = "Politique des rapports de plantage";
 "Create GitHub issue" = "Créer un ticket GitHub";
+"Current Space" = "Space actuel";
 "Cursor follows focus" = "Le curseur suit la sélection";
 "Customize more…" = "Personnaliser davantage…";
+"Cycle windows within" = "Parcourir les fenêtres dans";
 "Dark" = "Sombre";
 "Dark Mode, live preview, window controls, trackpad gestures, and more" = "Mode sombre, aperçu en direct, contrôles de fenêtre, gestes du Trackpad, et plus";
 "Deactivate and activate here" = "Désactiver et activer ici";
@@ -189,6 +194,7 @@
 "No Window" = "Aucune fenêtre";
 "Non-active apps" = "Apps non actives";
 "Non-visible Spaces" = "Bureaux non visibles";
+"Not now" = "Pas maintenant";
 "Notes" = "Notes";
 "Notes — List" = "Notes — Liste";
 "OK" = "OK";
@@ -238,6 +244,7 @@
 "Screen showing AltTab" = "Écran affichant AltTab";
 "Search" = "Recherche";
 "Search — find a window by typing" = "Recherche — trouvez une fenêtre en saisissant";
+"Search, extra shortcuts and App Icons are a one-time purchase away." = "La recherche, les raccourcis supplémentaires et les icônes d’apps sont disponibles avec un achat unique.";
 "Searches started during your trial: %@" = "Recherches commencées pendant votre essai : %@";
 "See your windows in a compact list" = "Affichez vos fenêtres dans une liste compacte";
 "Select next window" = "Sélectionner la fenêtre suivante";
@@ -309,6 +316,7 @@
 "Trip checklist" = "Liste de voyage";
 "Trip list" = "Valise";
 "Try a different window style" = "Essayez un autre style de fenêtres";
+"Try again" = "Réessayer";
 "Try all four Pro features." = "Essayez les quatre fonctionnalités Pro.";
 "Try it right now" = "Essayez dès maintenant";
 "Unassign existing shortcut and continue" = "Désaffecter le raccourci existant et continuer";
@@ -357,20 +365,8 @@
 "You may need to disable some conflicting system gestures" = "Vous devrez peut-être désactiver certains gestes système conflictuels";
 "You reached for AltTab Pro this week" = "Vous avez eu besoin d'AltTab Pro cette semaine";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "Vous utilisez la v%1$@. La v%2$@ est disponible. Le bug que vous rencontrez est peut-être déjà corrigé — mettez à jour d'abord et vérifiez avant de signaler.";
+"You've used AltTab %@ times over the last %d months." = "Vous avez utilisé AltTab %1$@ fois au cours des %2$d derniers mois.";
 "Your AltTab Pro trial has ended" = "Votre essai d'AltTab Pro est terminé";
 "Your feedback will be submitted as a public GitHub issue." = "Votre commentaire sera envoyé sous forme de ticket GitHub public.";
 "Your Pro trial starts when AltTab is ready" = "Votre essai Pro commence quand AltTab est prêt";
 "Your settings reset every time AltTab restarts." = "Vos réglages sont réinitialisés à chaque redémarrage d'AltTab.";
-
-/* Startup recovery */
-"AltTab couldn’t start." = "AltTab n’a pas pu démarrer.";
-
-/* Startup recovery */
-"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab n’a pas pu accéder au clavier ou à la souris. Vous pouvez réessayer ou quitter AltTab.";
-
-/* Startup recovery */
-"Try again" = "Réessayer";
-"AltTab Pro is still here" = "AltTab Pro est toujours là";
-"Not now" = "Pas maintenant";
-"Search, extra shortcuts and App Icons are a one-time purchase away." = "La recherche, les raccourcis supplémentaires et les icônes d’apps sont disponibles avec un achat unique.";
-"You've used AltTab %@ times over the last %d months." = "Vous avez utilisé AltTab %1$@ fois au cours des %2$d derniers mois.";

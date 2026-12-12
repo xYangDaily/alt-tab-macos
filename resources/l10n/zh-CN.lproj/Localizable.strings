@@ -30,12 +30,15 @@
 "All Windows" = "所有窗口";
 "Allowed" = "允许";
 "Alphabetical Order" = "按字母顺序";
+"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab 无法访问键盘或鼠标。你可以重试或退出 AltTab。";
+"AltTab couldn’t start." = "AltTab 无法启动。";
 "AltTab crashed last time you used it. Sending a crash report will help get the issue fixed" = "AltTab 在您上次使用时崩溃了。发送崩溃报告有助于修复问题";
 "AltTab is ready" = "AltTab 已准备就绪";
 "AltTab is running without Screen Recording permissions. %@ won’t show." = "AltTab 正在运行但未获得屏幕录制权限。%@将无法显示。";
 "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "AltTab 的偏好设置文件是一个符号链接。macOS 不支持用符号链接保存偏好设置。请在此处使用正常文件，而不是符号链接：";
 "AltTab preferences file isn’t writable by your account. Please fix ownership and permissions of the file here:" = "AltTab 的偏好设置文件无法被你的账户写入。请在此处修正该文件的所有者和权限：";
 "AltTab Pro" = "AltTab Pro";
+"AltTab Pro is still here" = "AltTab Pro 随时为你准备";
 "AltTab requires some permissions" = "AltTab 需要一些权限";
 "AltTab requires this permission to focus windows for you." = "AltTab 需要此权限才能为你将窗口切换到前台。";
 "AltTab requires this permission to show you pictures of each window." = "AltTab 需要此权限才能向你显示每个窗口的画面。";
@@ -86,8 +89,10 @@
 "Couldn't submit feedback" = "无法提交反馈";
 "Crash reports policy" = "崩溃报告策略";
 "Create GitHub issue" = "创建 GitHub issue";
+"Current Space" = "当前 Space";
 "Cursor follows focus" = "光标跟随焦点";
 "Customize more…" = "更多自定义…";
+"Cycle windows within" = "切换窗口范围";
 "Dark" = "深色";
 "Dark Mode, live preview, window controls, trackpad gestures, and more" = "深色模式、实时预览、窗口控件、触控板手势等";
 "Deactivate and activate here" = "停用其他设备并在此激活";
@@ -189,6 +194,7 @@
 "No Window" = "无窗口";
 "Non-active apps" = "非活跃应用";
 "Non-visible Spaces" = "不可见的桌面";
+"Not now" = "暂时不用";
 "Notes" = "备忘录";
 "Notes — List" = "备忘录 — 清单";
 "OK" = "好";
@@ -238,6 +244,7 @@
 "Screen showing AltTab" = "显示 AltTab 的屏幕";
 "Search" = "搜索";
 "Search — find a window by typing" = "搜索 — 通过输入查找窗口";
+"Search, extra shortcuts and App Icons are a one-time purchase away." = "只需一次购买，即可使用搜索、更多快捷键和 App 图标。";
 "Searches started during your trial: %@" = "试用期间开始的搜索次数：%@";
 "See your windows in a compact list" = "以紧凑列表查看窗口";
 "Select next window" = "选择下一个窗口";
@@ -309,6 +316,7 @@
 "Trip checklist" = "旅行清单";
 "Trip list" = "旅行清单";
 "Try a different window style" = "试试其他窗口样式";
+"Try again" = "重试";
 "Try all four Pro features." = "试用全部四项 Pro 功能。";
 "Try it right now" = "立即试试";
 "Unassign existing shortcut and continue" = "取消现有快捷键分配并继续";
@@ -357,20 +365,8 @@
 "You may need to disable some conflicting system gestures" = "您可能需要禁用一些冲突的系统手势";
 "You reached for AltTab Pro this week" = "你本周用到了 AltTab Pro";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "您当前运行的是 v%1$@。v%2$@ 已可用。您遇到的错误可能已被修复 — 请先更新并检查，再提交报告。";
+"You've used AltTab %@ times over the last %d months." = "过去 %2$d 个月里，你使用了 AltTab %1$@ 次。";
 "Your AltTab Pro trial has ended" = "您的 AltTab Pro 试用已结束";
 "Your feedback will be submitted as a public GitHub issue." = "您的反馈将作为公开的 GitHub issue 提交。";
 "Your Pro trial starts when AltTab is ready" = "AltTab 准备就绪后，Pro 试用期即开始";
 "Your settings reset every time AltTab restarts." = "每次重新启动 AltTab 时，你的设置都会被重置。";
-
-/* Startup recovery */
-"AltTab couldn’t start." = "AltTab 无法启动。";
-
-/* Startup recovery */
-"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab 无法访问键盘或鼠标。你可以重试或退出 AltTab。";
-
-/* Startup recovery */
-"Try again" = "重试";
-"AltTab Pro is still here" = "AltTab Pro 随时为你准备";
-"Not now" = "暂时不用";
-"Search, extra shortcuts and App Icons are a one-time purchase away." = "只需一次购买，即可使用搜索、更多快捷键和 App 图标。";
-"You've used AltTab %@ times over the last %d months." = "过去 %2$d 个月里，你使用了 AltTab %1$@ 次。";

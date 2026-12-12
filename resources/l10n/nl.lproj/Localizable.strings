@@ -30,12 +30,15 @@
 "All Windows" = "Alle vensters";
 "Allowed" = "Toegestaan";
 "Alphabetical Order" = "Alfabetische volgorde";
+"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab kon geen toegang krijgen tot het toetsenbord of de muis. Je kunt het opnieuw proberen of AltTab afsluiten.";
+"AltTab couldn’t start." = "AltTab kon niet starten.";
 "AltTab crashed last time you used it. Sending a crash report will help get the issue fixed" = "AltTab is de vorige keer gecrasht. Door een crashrapport te versturen help je het probleem op te lossen";
 "AltTab is ready" = "AltTab is klaar";
 "AltTab is running without Screen Recording permissions. %@ won’t show." = "AltTab werkt zonder toegang voor Schermopname. %@ worden niet weergegeven.";
 "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "Het voorkeurenbestand van AltTab is een symbolische koppeling. macOS ondersteunt geen symbolische koppelingen voor voorkeuren. Gebruik hier een geldig bestand in plaats van een symbolische koppeling:";
 "AltTab preferences file isn’t writable by your account. Please fix ownership and permissions of the file here:" = "Het voorkeurenbestand van AltTab is niet beschrijfbaar voor je account. Herstel hier de eigenaar en de rechten van het bestand:";
 "AltTab Pro" = "AltTab Pro";
+"AltTab Pro is still here" = "AltTab Pro is er nog steeds";
 "AltTab requires some permissions" = "AltTab heeft enkele toestemmingen nodig";
 "AltTab requires this permission to focus windows for you." = "AltTab heeft deze toestemming nodig om vensters voor je naar voren te halen.";
 "AltTab requires this permission to show you pictures of each window." = "AltTab heeft deze toestemming nodig om je een afbeelding van elk venster te tonen.";
@@ -86,8 +89,10 @@
 "Couldn't submit feedback" = "Kon feedback niet versturen";
 "Crash reports policy" = "Beleid voor crashrapporten";
 "Create GitHub issue" = "GitHub-issue aanmaken";
+"Current Space" = "Huidige Space";
 "Cursor follows focus" = "Cursor volgt focus";
 "Customize more…" = "Meer aanpassen…";
+"Cycle windows within" = "Vensters wisselen binnen";
 "Dark" = "Donker";
 "Dark Mode, live preview, window controls, trackpad gestures, and more" = "Donkere modus, live voorvertoning, vensterbediening, trackpadgebaren en meer";
 "Deactivate and activate here" = "Deactiveer en activeer hier";
@@ -189,6 +194,7 @@
 "No Window" = "Geen venster";
 "Non-active apps" = "Niet-actieve apps";
 "Non-visible Spaces" = "Niet-zichtbare Spaces";
+"Not now" = "Niet nu";
 "Notes" = "Notities";
 "Notes — List" = "Notities — Lijst";
 "OK" = "OK";
@@ -238,6 +244,7 @@
 "Screen showing AltTab" = "Scherm dat AltTab toont";
 "Search" = "Zoeken";
 "Search — find a window by typing" = "Zoeken — vind een venster door te typen";
+"Search, extra shortcuts and App Icons are a one-time purchase away." = "Zoeken, extra sneltoetsen en appiconen zijn beschikbaar met een eenmalige aankoop.";
 "Searches started during your trial: %@" = "Gestarte zoekopdrachten tijdens je proefperiode: %@";
 "See your windows in a compact list" = "Bekijk je vensters in een compacte lijst";
 "Select next window" = "Selecteer volgend venster";
@@ -309,6 +316,7 @@
 "Trip checklist" = "Reislijst";
 "Trip list" = "Reislijst";
 "Try a different window style" = "Probeer een andere vensterstijl";
+"Try again" = "Opnieuw proberen";
 "Try all four Pro features." = "Probeer alle vier de Pro-functies.";
 "Try it right now" = "Probeer het nu";
 "Unassign existing shortcut and continue" = "Bestaande sneltoets vrijmaken en doorgaan";
@@ -357,20 +365,8 @@
 "You may need to disable some conflicting system gestures" = "Mogelijk moet je enkele conflicterende systeemgebaren uitschakelen";
 "You reached for AltTab Pro this week" = "Je greep deze week naar AltTab Pro";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "Je gebruikt v%1$@. v%2$@ is beschikbaar. De bug die je ziet is mogelijk al verholpen — werk eerst bij en controleer voordat je rapporteert.";
+"You've used AltTab %@ times over the last %d months." = "Je hebt AltTab de afgelopen %2$d maanden %1$@ keer gebruikt.";
 "Your AltTab Pro trial has ended" = "Je proefperiode van AltTab Pro is afgelopen";
 "Your feedback will be submitted as a public GitHub issue." = "Je feedback wordt ingediend als openbare GitHub-issue.";
 "Your Pro trial starts when AltTab is ready" = "Je Pro-proefperiode begint zodra AltTab klaar is";
 "Your settings reset every time AltTab restarts." = "Je instellingen worden bij elke herstart van AltTab teruggezet.";
-
-/* Startup recovery */
-"AltTab couldn’t start." = "AltTab kon niet starten.";
-
-/* Startup recovery */
-"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab kon geen toegang krijgen tot het toetsenbord of de muis. Je kunt het opnieuw proberen of AltTab afsluiten.";
-
-/* Startup recovery */
-"Try again" = "Opnieuw proberen";
-"AltTab Pro is still here" = "AltTab Pro is er nog steeds";
-"Not now" = "Niet nu";
-"Search, extra shortcuts and App Icons are a one-time purchase away." = "Zoeken, extra sneltoetsen en appiconen zijn beschikbaar met een eenmalige aankoop.";
-"You've used AltTab %@ times over the last %d months." = "Je hebt AltTab de afgelopen %2$d maanden %1$@ keer gebruikt.";

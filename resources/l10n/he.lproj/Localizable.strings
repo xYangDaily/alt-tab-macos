@@ -30,12 +30,15 @@
 "All Windows" = "כל החלונות";
 "Allowed" = "מותר";
 "Alphabetical Order" = "סדר אלפביתי";
+"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "ל-AltTab לא הייתה גישה למקלדת או לעכבר. אפשר לנסות שוב או לצאת מ-AltTab.";
+"AltTab couldn’t start." = "לא ניתן היה להפעיל את AltTab.";
 "AltTab crashed last time you used it. Sending a crash report will help get the issue fixed" = "AltTab קרס בפעם האחרונה שהשתמשת בו. שליחת דיווח קריסה תסייע לתקן את הבעיה";
 "AltTab is ready" = "AltTab מוכן";
 "AltTab is running without Screen Recording permissions. %@ won’t show." = "AltTab פועל ללא הרשאות הקלטת מסך. %@ לא יוצגו.";
 "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "קובץ ההגדרות של AltTab הוא קישור סימבולי. macOS אינו תומך בקישורים סימבוליים עבור הגדרות. אנא השתמש בקובץ תקין במקום קישור סימבולי כאן:";
 "AltTab preferences file isn’t writable by your account. Please fix ownership and permissions of the file here:" = "קובץ ההגדרות של AltTab אינו ניתן לכתיבה על ידי החשבון שלך. אנא תקן את הבעלות וההרשאות של הקובץ כאן:";
 "AltTab Pro" = "AltTab Pro";
+"AltTab Pro is still here" = "AltTab Pro עדיין כאן";
 "AltTab requires some permissions" = "AltTab זקוק לכמה הרשאות";
 "AltTab requires this permission to focus windows for you." = "AltTab זקוק להרשאה זו כדי להביא חלונות לחזית עבורך.";
 "AltTab requires this permission to show you pictures of each window." = "AltTab זקוק להרשאה זו כדי להציג לך תמונה של כל חלון.";
@@ -86,8 +89,10 @@
 "Couldn't submit feedback" = "לא ניתן היה לשלוח משוב";
 "Crash reports policy" = "מדיניות דיווחי קריסה";
 "Create GitHub issue" = "צור issue ב-GitHub";
+"Current Space" = "ה‑Space הנוכחי";
 "Cursor follows focus" = "הסמן עוקב אחר המיקוד";
 "Customize more…" = "התאמה אישית נוספת…";
+"Cycle windows within" = "החלפת חלונות בתוך";
 "Dark" = "כהה";
 "Dark Mode, live preview, window controls, trackpad gestures, and more" = "מצב כהה, תצוגה מקדימה חיה, פקדי חלון, מחוות משטח מגע ועוד";
 "Deactivate and activate here" = "בטל הפעלה והפעל כאן";
@@ -189,6 +194,7 @@
 "No Window" = "אין חלון";
 "Non-active apps" = "יישומים לא פעילים";
 "Non-visible Spaces" = "מרחבים לא נראים";
+"Not now" = "לא עכשיו";
 "Notes" = "פתקים";
 "Notes — List" = "פתקים — רשימה";
 "OK" = "אישור";
@@ -238,6 +244,7 @@
 "Screen showing AltTab" = "מסך המציג את AltTab";
 "Search" = "חיפוש";
 "Search — find a window by typing" = "חיפוש — מצא חלון בהקלדה";
+"Search, extra shortcuts and App Icons are a one-time purchase away." = "חיפוש, קיצורים נוספים ואייקוני יישומים זמינים ברכישה חד־פעמית.";
 "Searches started during your trial: %@" = "חיפושים שהתחילו במהלך תקופת הניסיון: %@";
 "See your windows in a compact list" = "הציגו את החלונות ברשימה קומפקטית";
 "Select next window" = "בחר בחלון הבא";
@@ -309,6 +316,7 @@
 "Trip checklist" = "רשימת נסיעה";
 "Trip list" = "רשימת ציוד";
 "Try a different window style" = "נסו סגנון חלונות אחר";
+"Try again" = "ניסיון נוסף";
 "Try all four Pro features." = "נסו את כל ארבע התכונות של Pro.";
 "Try it right now" = "נסה עכשיו";
 "Unassign existing shortcut and continue" = "בטל שיוך של קיצור דרך קיים והמשך";
@@ -357,20 +365,8 @@
 "You may need to disable some conflicting system gestures" = "ייתכן שתצטרך להשבית מחוות מערכת מתנגשות מסוימות";
 "You reached for AltTab Pro this week" = "השבוע פניתם ל-AltTab Pro";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "אתה מריץ את v%1$@. v%2$@ זמינה. ייתכן שהבאג שאתה רואה כבר תוקן — עדכן תחילה ובדוק לפני הדיווח.";
+"You've used AltTab %@ times over the last %d months." = "השתמשת ב־AltTab %1$@ פעמים במהלך %2$d החודשים האחרונים.";
 "Your AltTab Pro trial has ended" = "תקופת הניסיון של AltTab Pro הסתיימה";
 "Your feedback will be submitted as a public GitHub issue." = "המשוב שלך יוגש כ-issue ציבורי ב-GitHub.";
 "Your Pro trial starts when AltTab is ready" = "תקופת הניסיון של Pro מתחילה כאשר AltTab מוכן";
 "Your settings reset every time AltTab restarts." = "ההגדרות שלך מתאפסות בכל פעם ש‑AltTab מופעל מחדש.";
-
-/* Startup recovery */
-"AltTab couldn’t start." = "לא ניתן היה להפעיל את AltTab.";
-
-/* Startup recovery */
-"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "ל-AltTab לא הייתה גישה למקלדת או לעכבר. אפשר לנסות שוב או לצאת מ-AltTab.";
-
-/* Startup recovery */
-"Try again" = "ניסיון נוסף";
-"AltTab Pro is still here" = "AltTab Pro עדיין כאן";
-"Not now" = "לא עכשיו";
-"Search, extra shortcuts and App Icons are a one-time purchase away." = "חיפוש, קיצורים נוספים ואייקוני יישומים זמינים ברכישה חד־פעמית.";
-"You've used AltTab %@ times over the last %d months." = "השתמשת ב־AltTab %1$@ פעמים במהלך %2$d החודשים האחרונים.";

@@ -30,12 +30,15 @@
 "All Windows" = "Alla fönster";
 "Allowed" = "Tillåten";
 "Alphabetical Order" = "Alfabetisk ordning";
+"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab kunde inte komma åt tangentbordet eller musen. Du kan försöka igen eller avsluta AltTab.";
+"AltTab couldn’t start." = "AltTab kunde inte starta.";
 "AltTab crashed last time you used it. Sending a crash report will help get the issue fixed" = "AltTab kraschade förra gången du använde den. Att skicka en kraschrapport hjälper till att åtgärda problemet";
 "AltTab is ready" = "AltTab är redo";
 "AltTab is running without Screen Recording permissions. %@ won’t show." = "AltTab körs utan behörighet för Skärminspelning. %@ visas inte.";
 "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "AltTabs inställningsfil är en symbolisk länk. macOS stöder inte symboliska länkar för inställningar. Använd en giltig fil i stället för en symbolisk länk här:";
 "AltTab preferences file isn’t writable by your account. Please fix ownership and permissions of the file here:" = "AltTabs inställningsfil går inte att skriva till med ditt konto. Korrigera filens ägare och behörigheter här:";
 "AltTab Pro" = "AltTab Pro";
+"AltTab Pro is still here" = "AltTab Pro finns fortfarande här";
 "AltTab requires some permissions" = "AltTab behöver några behörigheter";
 "AltTab requires this permission to focus windows for you." = "AltTab behöver den här behörigheten för att ta fram fönster åt dig.";
 "AltTab requires this permission to show you pictures of each window." = "AltTab behöver den här behörigheten för att visa en bild av varje fönster.";
@@ -86,8 +89,10 @@
 "Couldn't submit feedback" = "Kunde inte skicka feedback";
 "Crash reports policy" = "Policy för kraschrapporter";
 "Create GitHub issue" = "Skapa GitHub-ärende";
+"Current Space" = "Aktuellt Space";
 "Cursor follows focus" = "Markören följer fokus";
 "Customize more…" = "Anpassa mer…";
+"Cycle windows within" = "Växla fönster inom";
 "Dark" = "Mörk";
 "Dark Mode, live preview, window controls, trackpad gestures, and more" = "Mörkt läge, direktförhandsvisning, fönsterkontroller, gester på styrplatta och mer";
 "Deactivate and activate here" = "Inaktivera och aktivera här";
@@ -189,6 +194,7 @@
 "No Window" = "Inget fönster";
 "Non-active apps" = "Icke-aktiva appar";
 "Non-visible Spaces" = "Skrivbord som inte visas";
+"Not now" = "Inte nu";
 "Notes" = "Anteckningar";
 "Notes — List" = "Anteckningar — Lista";
 "OK" = "OK";
@@ -238,6 +244,7 @@
 "Screen showing AltTab" = "Skärm som visar AltTab";
 "Search" = "Sök";
 "Search — find a window by typing" = "Sök — hitta ett fönster genom att skriva";
+"Search, extra shortcuts and App Icons are a one-time purchase away." = "Sökning, extra kortkommandon och appikoner är tillgängliga med ett engångsköp.";
 "Searches started during your trial: %@" = "Sökningar som startats under provperioden: %@";
 "See your windows in a compact list" = "Visa dina fönster i en kompakt lista";
 "Select next window" = "Välj nästa fönster";
@@ -309,6 +316,7 @@
 "Trip checklist" = "Reselista";
 "Trip list" = "Reselista";
 "Try a different window style" = "Prova en annan fönsterstil";
+"Try again" = "Försök igen";
 "Try all four Pro features." = "Prova alla fyra Pro-funktioner.";
 "Try it right now" = "Testa nu direkt";
 "Unassign existing shortcut and continue" = "Ta bort befintligt kortkommando och fortsätt";
@@ -357,20 +365,8 @@
 "You may need to disable some conflicting system gestures" = "Du kan behöva inaktivera vissa motstridiga systemgester";
 "You reached for AltTab Pro this week" = "Du sträckte dig efter AltTab Pro den här veckan";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "Du kör v%1$@. v%2$@ är tillgänglig. Felet du ser kan redan vara åtgärdat — uppdatera först och kontrollera innan du rapporterar.";
+"You've used AltTab %@ times over the last %d months." = "Du har använt AltTab %1$@ gånger under de senaste %2$d månaderna.";
 "Your AltTab Pro trial has ended" = "Din provperiod för AltTab Pro har avslutats";
 "Your feedback will be submitted as a public GitHub issue." = "Din feedback skickas in som ett offentligt GitHub-ärende.";
 "Your Pro trial starts when AltTab is ready" = "Din Pro-provperiod börjar när AltTab är redo";
 "Your settings reset every time AltTab restarts." = "Dina inställningar återställs varje gång AltTab startas om.";
-
-/* Startup recovery */
-"AltTab couldn’t start." = "AltTab kunde inte starta.";
-
-/* Startup recovery */
-"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab kunde inte komma åt tangentbordet eller musen. Du kan försöka igen eller avsluta AltTab.";
-
-/* Startup recovery */
-"Try again" = "Försök igen";
-"AltTab Pro is still here" = "AltTab Pro finns fortfarande här";
-"Not now" = "Inte nu";
-"Search, extra shortcuts and App Icons are a one-time purchase away." = "Sökning, extra kortkommandon och appikoner är tillgängliga med ett engångsköp.";
-"You've used AltTab %@ times over the last %d months." = "Du har använt AltTab %1$@ gånger under de senaste %2$d månaderna.";

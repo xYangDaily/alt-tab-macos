@@ -30,12 +30,15 @@
 "All Windows" = "すべてのウインドウ";
 "Allowed" = "許可";
 "Alphabetical Order" = "アルファベット順";
+"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTabがキーボードまたはマウスにアクセスできませんでした。再試行するか、AltTabを終了してください。";
+"AltTab couldn’t start." = "AltTabを起動できませんでした。";
 "AltTab crashed last time you used it. Sending a crash report will help get the issue fixed" = "前回の使用時に AltTab がクラッシュしました。クラッシュレポートを送信すると問題の修正に役立ちます";
 "AltTab is ready" = "AltTab の準備ができました";
 "AltTab is running without Screen Recording permissions. %@ won’t show." = "AltTab は画面収録の権限なしで動作しています。%@は表示されません。";
 "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "AltTab の設定ファイルがシンボリックリンクです。macOS は設定にシンボリックリンクをサポートしていません。ここではシンボリックリンクではなく通常のファイルを使用してください:";
 "AltTab preferences file isn’t writable by your account. Please fix ownership and permissions of the file here:" = "AltTab の設定ファイルにあなたのアカウントで書き込みできません。ここでファイルの所有者と権限を修正してください:";
 "AltTab Pro" = "AltTab Pro";
+"AltTab Pro is still here" = "AltTab Pro はいつでも利用できます";
 "AltTab requires some permissions" = "AltTab にはいくつかのアクセス権が必要です";
 "AltTab requires this permission to focus windows for you." = "ウインドウを前面に表示するために、AltTab にはこのアクセス権が必要です。";
 "AltTab requires this permission to show you pictures of each window." = "各ウインドウの画像を表示するために、AltTab にはこのアクセス権が必要です。";
@@ -86,8 +89,10 @@
 "Couldn't submit feedback" = "フィードバックを送信できませんでした";
 "Crash reports policy" = "クラッシュレポートのポリシー";
 "Create GitHub issue" = "GitHub Issue を作成";
+"Current Space" = "現在のSpace";
 "Cursor follows focus" = "カーソルがフォーカスに従う";
 "Customize more…" = "さらにカスタマイズ…";
+"Cycle windows within" = "ウィンドウ切り替えの範囲";
 "Dark" = "ダーク";
 "Dark Mode, live preview, window controls, trackpad gestures, and more" = "ダークモード、ライブプレビュー、ウインドウコントロール、トラックパッドジェスチャ、その他";
 "Deactivate and activate here" = "非アクティブ化してここでアクティベート";
@@ -189,6 +194,7 @@
 "No Window" = "ウインドウなし";
 "Non-active apps" = "非アクティブな App";
 "Non-visible Spaces" = "表示されていない Space";
+"Not now" = "今はしない";
 "Notes" = "メモ";
 "Notes — List" = "メモ — リスト";
 "OK" = "OK";
@@ -238,6 +244,7 @@
 "Screen showing AltTab" = "AltTab を表示する画面";
 "Search" = "検索";
 "Search — find a window by typing" = "検索 — 入力してウインドウを探す";
+"Search, extra shortcuts and App Icons are a one-time purchase away." = "検索、追加のショートカット、アプリアイコンは、買い切りで利用できます。";
 "Searches started during your trial: %@" = "トライアル中に開始した検索回数：%@";
 "See your windows in a compact list" = "ウインドウをコンパクトなリストで表示";
 "Select next window" = "次のウインドウを選択";
@@ -309,6 +316,7 @@
 "Trip checklist" = "旅行の持ち物";
 "Trip list" = "旅行リスト";
 "Try a different window style" = "別のウインドウスタイルを試す";
+"Try again" = "再試行";
 "Try all four Pro features." = "Proの4つの機能をすべてお試しください。";
 "Try it right now" = "今すぐ試してみましょう";
 "Unassign existing shortcut and continue" = "既存のショートカットを解除して続行";
@@ -357,20 +365,8 @@
 "You may need to disable some conflicting system gestures" = "競合するシステムのジェスチャを一部無効にする必要があるかもしれません";
 "You reached for AltTab Pro this week" = "今週、AltTab Pro の機能を使おうとしました";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "現在のバージョンは v%1$@ です。v%2$@ が利用可能です。発生している不具合はすでに修正されている可能性があります — 報告前にまずアップデートしてご確認ください。";
+"You've used AltTab %@ times over the last %d months." = "過去%2$dか月間に AltTab を%1$@回使用しました。";
 "Your AltTab Pro trial has ended" = "AltTab Pro のトライアルが終了しました";
 "Your feedback will be submitted as a public GitHub issue." = "フィードバックは公開の GitHub Issue として送信されます。";
 "Your Pro trial starts when AltTab is ready" = "AltTabが使えるようになるとProの試用期間が始まります";
 "Your settings reset every time AltTab restarts." = "AltTab を再起動するたびに設定がリセットされます。";
-
-/* Startup recovery */
-"AltTab couldn’t start." = "AltTabを起動できませんでした。";
-
-/* Startup recovery */
-"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTabがキーボードまたはマウスにアクセスできませんでした。再試行するか、AltTabを終了してください。";
-
-/* Startup recovery */
-"Try again" = "再試行";
-"AltTab Pro is still here" = "AltTab Pro はいつでも利用できます";
-"Not now" = "今はしない";
-"Search, extra shortcuts and App Icons are a one-time purchase away." = "検索、追加のショートカット、アプリアイコンは、買い切りで利用できます。";
-"You've used AltTab %@ times over the last %d months." = "過去%2$dか月間に AltTab を%1$@回使用しました。";

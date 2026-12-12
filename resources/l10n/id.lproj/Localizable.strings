@@ -30,12 +30,15 @@
 "All Windows" = "Semua Jendela";
 "Allowed" = "Diizinkan";
 "Alphabetical Order" = "Urutan Abjad";
+"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab tidak dapat mengakses keyboard atau mouse. Anda dapat mencoba lagi atau keluar dari AltTab.";
+"AltTab couldn’t start." = "AltTab tidak dapat dimulai.";
 "AltTab crashed last time you used it. Sending a crash report will help get the issue fixed" = "AltTab mengalami kerusakan saat terakhir kali Anda menggunakannya. Mengirim laporan kerusakan akan membantu memperbaiki masalah";
 "AltTab is ready" = "AltTab sudah siap";
 "AltTab is running without Screen Recording permissions. %@ won’t show." = "AltTab berjalan tanpa izin Perekaman Layar. %@ tidak akan ditampilkan.";
 "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "Berkas preferensi AltTab adalah tautan simbolik. macOS tidak mendukung tautan simbolik untuk preferensi. Harap gunakan berkas yang valid alih-alih tautan simbolik di sini:";
 "AltTab preferences file isn’t writable by your account. Please fix ownership and permissions of the file here:" = "Berkas preferensi AltTab tidak dapat ditulis oleh akun Anda. Harap perbaiki kepemilikan dan izin berkas di sini:";
 "AltTab Pro" = "AltTab Pro";
+"AltTab Pro is still here" = "AltTab Pro masih tersedia";
 "AltTab requires some permissions" = "AltTab memerlukan beberapa izin";
 "AltTab requires this permission to focus windows for you." = "AltTab memerlukan izin ini untuk membawa jendela ke depan untuk Anda.";
 "AltTab requires this permission to show you pictures of each window." = "AltTab memerlukan izin ini untuk menampilkan gambar setiap jendela.";
@@ -86,8 +89,10 @@
 "Couldn't submit feedback" = "Tidak dapat mengirim masukan";
 "Crash reports policy" = "Kebijakan laporan kerusakan";
 "Create GitHub issue" = "Buat isu GitHub";
+"Current Space" = "Space saat ini";
 "Cursor follows focus" = "Kursor mengikuti fokus";
 "Customize more…" = "Sesuaikan lebih lanjut…";
+"Cycle windows within" = "Beralih jendela dalam";
 "Dark" = "Gelap";
 "Dark Mode, live preview, window controls, trackpad gestures, and more" = "Mode Gelap, pratinjau langsung, kontrol jendela, gestur Trackpad, dan lainnya";
 "Deactivate and activate here" = "Nonaktifkan dan aktifkan di sini";
@@ -189,6 +194,7 @@
 "No Window" = "Tanpa Jendela";
 "Non-active apps" = "Aplikasi tidak aktif";
 "Non-visible Spaces" = "Ruang tidak terlihat";
+"Not now" = "Tidak sekarang";
 "Notes" = "Catatan";
 "Notes — List" = "Catatan — Daftar";
 "OK" = "OK";
@@ -238,6 +244,7 @@
 "Screen showing AltTab" = "Layar yang menampilkan AltTab";
 "Search" = "Cari";
 "Search — find a window by typing" = "Pencarian — temukan jendela dengan mengetik";
+"Search, extra shortcuts and App Icons are a one-time purchase away." = "Pencarian, pintasan tambahan, dan Ikon App tersedia dengan sekali pembelian.";
 "Searches started during your trial: %@" = "Pencarian yang dimulai selama uji coba: %@";
 "See your windows in a compact list" = "Lihat jendela dalam daftar ringkas";
 "Select next window" = "Pilih jendela berikutnya";
@@ -309,6 +316,7 @@
 "Trip checklist" = "Daftar perjalanan";
 "Trip list" = "Bawaan";
 "Try a different window style" = "Coba gaya jendela lain";
+"Try again" = "Coba lagi";
 "Try all four Pro features." = "Coba keempat fitur Pro.";
 "Try it right now" = "Coba sekarang";
 "Unassign existing shortcut and continue" = "Hapus penetapan pintasan yang ada dan lanjutkan";
@@ -357,20 +365,8 @@
 "You may need to disable some conflicting system gestures" = "Anda mungkin perlu menonaktifkan beberapa gestur sistem yang bertentangan";
 "You reached for AltTab Pro this week" = "Anda mencoba AltTab Pro minggu ini";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "Anda menjalankan v%1$@. v%2$@ tersedia. Bug yang Anda lihat mungkin sudah diperbaiki — harap perbarui dulu dan periksa sebelum melaporkan.";
+"You've used AltTab %@ times over the last %d months." = "Anda telah menggunakan AltTab %1$@ kali selama %2$d bulan terakhir.";
 "Your AltTab Pro trial has ended" = "Masa uji coba AltTab Pro Anda berakhir";
 "Your feedback will be submitted as a public GitHub issue." = "Masukan Anda akan dikirim sebagai isu GitHub publik.";
 "Your Pro trial starts when AltTab is ready" = "Uji coba Pro dimulai saat AltTab siap digunakan";
 "Your settings reset every time AltTab restarts." = "Pengaturan Anda diatur ulang setiap kali AltTab dimulai ulang.";
-
-/* Startup recovery */
-"AltTab couldn’t start." = "AltTab tidak dapat dimulai.";
-
-/* Startup recovery */
-"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab tidak dapat mengakses keyboard atau mouse. Anda dapat mencoba lagi atau keluar dari AltTab.";
-
-/* Startup recovery */
-"Try again" = "Coba lagi";
-"AltTab Pro is still here" = "AltTab Pro masih tersedia";
-"Not now" = "Tidak sekarang";
-"Search, extra shortcuts and App Icons are a one-time purchase away." = "Pencarian, pintasan tambahan, dan Ikon App tersedia dengan sekali pembelian.";
-"You've used AltTab %@ times over the last %d months." = "Anda telah menggunakan AltTab %1$@ kali selama %2$d bulan terakhir.";

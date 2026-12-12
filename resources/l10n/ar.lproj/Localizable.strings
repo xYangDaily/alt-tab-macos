@@ -30,12 +30,15 @@
 "All Windows" = "كل النوافذ";
 "Allowed" = "مسموح";
 "Alphabetical Order" = "ترتيب أبجدي";
+"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "تعذّر على AltTab الوصول إلى لوحة المفاتيح أو الماوس. يمكنك المحاولة مرة أخرى أو إنهاء AltTab.";
+"AltTab couldn’t start." = "تعذّر بدء AltTab.";
 "AltTab crashed last time you used it. Sending a crash report will help get the issue fixed" = "تعطّل AltTab في آخر مرة استخدمته فيها. إرسال تقرير الأعطال سيساعد في إصلاح المشكلة";
 "AltTab is ready" = "AltTab جاهز";
 "AltTab is running without Screen Recording permissions. %@ won’t show." = "يعمل AltTab بدون أذونات تسجيل الشاشة. لن تظهر %@.";
 "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "ملف إعدادات AltTab هو رابط رمزي. لا يدعم macOS الروابط الرمزية للإعدادات. الرجاء استخدام ملف صالح بدلاً من رابط رمزي هنا:";
 "AltTab preferences file isn’t writable by your account. Please fix ownership and permissions of the file here:" = "ملف إعدادات AltTab غير قابل للكتابة بواسطة حسابك. الرجاء تصحيح المالك والأذونات لهذا الملف هنا:";
 "AltTab Pro" = "AltTab Pro";
+"AltTab Pro is still here" = "AltTab Pro لا يزال متاحًا";
 "AltTab requires some permissions" = "يحتاج AltTab إلى بعض الأذونات";
 "AltTab requires this permission to focus windows for you." = "يحتاج AltTab إلى هذا الإذن لإحضار النوافذ إلى المقدمة.";
 "AltTab requires this permission to show you pictures of each window." = "يحتاج AltTab إلى هذا الإذن ليعرض لك صورة لكل نافذة.";
@@ -86,8 +89,10 @@
 "Couldn't submit feedback" = "تعذّر إرسال الملاحظات";
 "Crash reports policy" = "سياسة تقارير الأعطال";
 "Create GitHub issue" = "إنشاء مشكلة على GitHub";
+"Current Space" = "Space الحالي";
 "Cursor follows focus" = "المؤشر يتبع التركيز";
 "Customize more…" = "تخصيص المزيد…";
+"Cycle windows within" = "التنقل بين النوافذ ضمن";
 "Dark" = "مظلم";
 "Dark Mode, live preview, window controls, trackpad gestures, and more" = "الوضع المظلم، المعاينة المباشرة، أزرار النافذة، إيماءات لوحة التعقب، والمزيد";
 "Deactivate and activate here" = "إلغاء التفعيل والتفعيل هنا";
@@ -189,6 +194,7 @@
 "No Window" = "لا توجد نافذة";
 "Non-active apps" = "التطبيقات غير النشطة";
 "Non-visible Spaces" = "المساحات غير المرئية";
+"Not now" = "ليس الآن";
 "Notes" = "الملاحظات";
 "Notes — List" = "الملاحظات — قائمة";
 "OK" = "موافق";
@@ -238,6 +244,7 @@
 "Screen showing AltTab" = "الشاشة التي تعرض AltTab";
 "Search" = "البحث";
 "Search — find a window by typing" = "البحث — العثور على نافذة بالكتابة";
+"Search, extra shortcuts and App Icons are a one-time purchase away." = "البحث والاختصارات الإضافية وأيقونات التطبيقات متاحة بشراء لمرة واحدة.";
 "Searches started during your trial: %@" = "عمليات البحث التي بدأت خلال الفترة التجريبية: %@";
 "See your windows in a compact list" = "اعرض نوافذك في قائمة مدمجة";
 "Select next window" = "تحديد النافذة التالية";
@@ -309,6 +316,7 @@
 "Trip checklist" = "قائمة السفر";
 "Trip list" = "قائمة السفر";
 "Try a different window style" = "جرّب نمطًا آخر للنوافذ";
+"Try again" = "المحاولة مرة أخرى";
 "Try all four Pro features." = "جرّب ميزات Pro الأربع.";
 "Try it right now" = "جرّبه الآن";
 "Unassign existing shortcut and continue" = "إلغاء تعيين الاختصار الحالي والمتابعة";
@@ -357,20 +365,8 @@
 "You may need to disable some conflicting system gestures" = "قد تحتاج إلى تعطيل بعض إيماءات النظام المتعارضة";
 "You reached for AltTab Pro this week" = "لجأت إلى AltTab Pro هذا الأسبوع";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "أنت تستخدم الإصدار v%1$@. الإصدار v%2$@ متاح. ربما تم إصلاح الخلل الذي تراه بالفعل — يرجى التحديث أولاً والتحقق قبل الإبلاغ.";
+"You've used AltTab %@ times over the last %d months." = "استخدمت AltTab %@ مرة خلال الأشهر الـ %d الماضية.";
 "Your AltTab Pro trial has ended" = "انتهت الفترة التجريبية لـ AltTab Pro";
 "Your feedback will be submitted as a public GitHub issue." = "سيتم إرسال ملاحظاتك كمشكلة عامة على GitHub.";
 "Your Pro trial starts when AltTab is ready" = "تبدأ تجربتك لـ Pro عندما يصبح AltTab جاهزًا";
 "Your settings reset every time AltTab restarts." = "تتم إعادة تعيين إعداداتك في كل مرة يُعاد فيها تشغيل AltTab.";
-
-/* Startup recovery */
-"AltTab couldn’t start." = "تعذّر بدء AltTab.";
-
-/* Startup recovery */
-"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "تعذّر على AltTab الوصول إلى لوحة المفاتيح أو الماوس. يمكنك المحاولة مرة أخرى أو إنهاء AltTab.";
-
-/* Startup recovery */
-"Try again" = "المحاولة مرة أخرى";
-"AltTab Pro is still here" = "AltTab Pro لا يزال متاحًا";
-"Not now" = "ليس الآن";
-"Search, extra shortcuts and App Icons are a one-time purchase away." = "البحث والاختصارات الإضافية وأيقونات التطبيقات متاحة بشراء لمرة واحدة.";
-"You've used AltTab %@ times over the last %d months." = "استخدمت AltTab %@ مرة خلال الأشهر الـ %d الماضية.";
