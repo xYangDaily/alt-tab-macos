@@ -5,6 +5,8 @@
 "3-finger Horizontal Swipe" = "3 parmakla yatay kaydırma";
 "3-finger Vertical Swipe" = "3 parmakla dikey kaydırma";
 "4-finger Horizontal Swipe" = "4 parmakla yatay kaydırma";
+"4-finger Swipe Up" = "4 parmakla yukarı kaydırma";
+"4-finger Swipe Down" = "4 parmakla aşağı kaydırma";
 "4-finger Vertical Swipe" = "4 parmakla dikey kaydırma";
 "A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "Sorunun tanılanmasına yardımcı olmak için bir hata ayıklama profili (sürümler, ayarlar, donanım) eklendi.";
 "A little time." = "Bir an.";

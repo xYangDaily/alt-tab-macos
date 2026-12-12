@@ -5,6 +5,8 @@
 "3-finger Horizontal Swipe" = "Horizontale veegbeweging met 3 vingers";
 "3-finger Vertical Swipe" = "Verticale veegbeweging met 3 vingers";
 "4-finger Horizontal Swipe" = "Horizontale veegbeweging met 4 vingers";
+"4-finger Swipe Up" = "Veegbeweging omhoog met 4 vingers";
+"4-finger Swipe Down" = "Veegbeweging omlaag met 4 vingers";
 "4-finger Vertical Swipe" = "Verticale veegbeweging met 4 vingers";
 "A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "Een debugprofiel (versies, instellingen, hardware) is bijgevoegd om het probleem te diagnosticeren.";
 "A little time." = "Even tijd.";

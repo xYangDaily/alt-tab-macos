@@ -5,6 +5,8 @@
 "3-finger Horizontal Swipe" = "Vuốt ngang 3 ngón tay";
 "3-finger Vertical Swipe" = "Vuốt dọc 3 ngón tay";
 "4-finger Horizontal Swipe" = "Vuốt ngang 4 ngón tay";
+"4-finger Swipe Up" = "Vuốt lên 4 ngón tay";
+"4-finger Swipe Down" = "Vuốt xuống 4 ngón tay";
 "4-finger Vertical Swipe" = "Vuốt dọc 4 ngón tay";
 "A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "Hồ sơ gỡ lỗi (phiên bản, cài đặt, phần cứng) được đính kèm để giúp chẩn đoán sự cố.";
 "A little time." = "Một lát.";

@@ -5,6 +5,8 @@
 "3-finger Horizontal Swipe" = "Горизонтальный свайп тремя пальцами";
 "3-finger Vertical Swipe" = "Вертикальный свайп тремя пальцами";
 "4-finger Horizontal Swipe" = "Горизонтальный свайп четырьмя пальцами";
+"4-finger Swipe Up" = "Свайп четырьмя пальцами вверх";
+"4-finger Swipe Down" = "Свайп четырьмя пальцами вниз";
 "4-finger Vertical Swipe" = "Вертикальный свайп четырьмя пальцами";
 "A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "К сообщению приложен отладочный профиль (версии, настройки, оборудование) для диагностики проблемы.";
 "A little time." = "Минутка.";

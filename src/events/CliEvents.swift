@@ -127,6 +127,9 @@ class CliServer {
         if rawValue.hasPrefix("--qa-control-click=") {
             return qaControlClick(String(rawValue.dropFirst("--qa-control-click=".count)))
         }
+        if rawValue.hasPrefix("--qa-swipe=") {
+            return qaSwipe(String(rawValue.dropFirst("--qa-swipe=".count)))
+        }
         if rawValue.hasPrefix("--qa-card-drop=") {
             return qaCardDrop(String(rawValue.dropFirst("--qa-card-drop=".count)))
         }
@@ -570,6 +573,21 @@ class CliServer {
         return QaCardDrag(steps: steps, afterDrop: rest)
     }
 
+    private struct QaSwipe: Codable {
+        /// The configured gesture, so "did not trigger" can be read against what it was asked to be.
+        var preference: String
+        var fingers: Int
+        var triggered: Bool
+    }
+
+    /// Runs a synthetic vertical swipe through the production gesture configuration (`--qa-swipe=up|down`). Never
+    /// opens the switcher; it only reports whether this gesture would fire.
+    private static func qaSwipe(_ argument: String) -> Codable {
+        guard let dy = ["up": 0.04, "down": -0.04][argument] else { return error }
+        let result = TrackpadEvents.qaSwipe(dy)
+        return QaSwipe(preference: "\(result.preference)", fingers: result.fingers, triggered: result.triggered)
+    }
+
     private struct QaCardDrop: Codable {
         var wid: CGWindowID?
         var fromSpaceId: UInt64?
@@ -879,7 +897,7 @@ class CliClient {
                 || args[1].hasPrefix("--qa-yabai-move=") || args[1].hasPrefix("--qa-space-reorder=")
                 || args[1].hasPrefix("--qa-title-reorder=") || args[1].hasPrefix("--qa-control-click=")
                 || args[1].hasPrefix("--qa-space-drag=") || args[1].hasPrefix("--qa-card-drag=")
-                || args[1].hasPrefix("--qa-card-drop=") {
+                || args[1].hasPrefix("--qa-card-drop=") || args[1].hasPrefix("--qa-swipe=") {
                 return args[1]
             }
             #endif

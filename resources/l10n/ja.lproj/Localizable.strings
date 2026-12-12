@@ -5,6 +5,8 @@
 "3-finger Horizontal Swipe" = "3 本指の水平スワイプ";
 "3-finger Vertical Swipe" = "3 本指の垂直スワイプ";
 "4-finger Horizontal Swipe" = "4 本指の水平スワイプ";
+"4-finger Swipe Up" = "4 本指の上スワイプ";
+"4-finger Swipe Down" = "4 本指の下スワイプ";
 "4-finger Vertical Swipe" = "4 本指の垂直スワイプ";
 "A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "問題の診断に役立てるため、デバッグ情報(バージョン、設定、ハードウェア)を添付しています。";
 "A little time." = "ひと手間。";

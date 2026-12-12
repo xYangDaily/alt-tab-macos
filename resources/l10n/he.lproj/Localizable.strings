@@ -5,6 +5,8 @@
 "3-finger Horizontal Swipe" = "החלקה אופקית ב-3 אצבעות";
 "3-finger Vertical Swipe" = "החלקה אנכית ב-3 אצבעות";
 "4-finger Horizontal Swipe" = "החלקה אופקית ב-4 אצבעות";
+"4-finger Swipe Up" = "החלקה למעלה ב-4 אצבעות";
+"4-finger Swipe Down" = "החלקה למטה ב-4 אצבעות";
 "4-finger Vertical Swipe" = "החלקה אנכית ב-4 אצבעות";
 "A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "פרופיל איתור באגים (גרסאות, הגדרות, חומרה) מצורף כדי לסייע באבחון הבעיה.";
 "A little time." = "קצת זמן.";

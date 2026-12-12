@@ -5,6 +5,8 @@
 "3-finger Horizontal Swipe" = "Balayage horizontal à 3 doigts";
 "3-finger Vertical Swipe" = "Balayage vertical à 3 doigts";
 "4-finger Horizontal Swipe" = "Balayage horizontal à 4 doigts";
+"4-finger Swipe Up" = "Balayage à 4 doigts vers le haut";
+"4-finger Swipe Down" = "Balayage à 4 doigts vers le bas";
 "4-finger Vertical Swipe" = "Balayage vertical à 4 doigts";
 "A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "Un profil de débogage (versions, réglages, matériel) est joint pour aider à diagnostiquer le problème.";
 "A little time." = "Un instant.";

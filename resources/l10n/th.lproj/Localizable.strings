@@ -5,6 +5,8 @@
 "3-finger Horizontal Swipe" = "ปัด 3 นิ้วในแนวนอน";
 "3-finger Vertical Swipe" = "ปัด 3 นิ้วในแนวตั้ง";
 "4-finger Horizontal Swipe" = "ปัด 4 นิ้วในแนวนอน";
+"4-finger Swipe Up" = "ปัด 4 นิ้วขึ้น";
+"4-finger Swipe Down" = "ปัด 4 นิ้วลง";
 "4-finger Vertical Swipe" = "ปัด 4 นิ้วในแนวตั้ง";
 "A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "แนบโปรไฟล์การแก้ไขข้อบกพร่อง (เวอร์ชัน การตั้งค่า ฮาร์ดแวร์) เพื่อช่วยวินิจฉัยปัญหา";
 "A little time." = "เวลาเล็กน้อย";

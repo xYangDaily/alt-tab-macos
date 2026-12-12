@@ -5,6 +5,8 @@
 "3-finger Horizontal Swipe" = "세 손가락 가로 스와이프";
 "3-finger Vertical Swipe" = "세 손가락 세로 스와이프";
 "4-finger Horizontal Swipe" = "네 손가락 가로 스와이프";
+"4-finger Swipe Up" = "네 손가락 위로 스와이프";
+"4-finger Swipe Down" = "네 손가락 아래로 스와이프";
 "4-finger Vertical Swipe" = "네 손가락 세로 스와이프";
 "A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "문제 진단을 돕기 위해 디버그 프로파일(버전, 설정, 하드웨어)이 첨부됩니다.";
 "A little time." = "조금의 시간.";

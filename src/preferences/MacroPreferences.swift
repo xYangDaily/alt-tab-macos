@@ -28,6 +28,14 @@ enum GesturePreference: CaseIterable, MacroPreference {
     case threeFingerVerticalSwipe
     case fourFingerHorizontalSwipe
     case fourFingerVerticalSwipe
+    /// The vertical four-finger swipe broken out by direction. A vertical swipe means one thing to the system as a
+    /// whole — Mission Control from below, App Exposé from above — so a user who wants AltTab on one of those
+    /// directions has to be able to name it, or the two gestures cannot be told apart.
+    ///
+    /// New cases are appended, never inserted: the stored value is the case's index (`indexAsString`), so moving an
+    /// existing one would silently change what an existing user has selected.
+    case fourFingerSwipeUp
+    case fourFingerSwipeDown
 
     var localizedString: LocalizedString {
         switch self {
@@ -36,16 +44,16 @@ enum GesturePreference: CaseIterable, MacroPreference {
             case .threeFingerVerticalSwipe: return NSLocalizedString("3-finger Vertical Swipe", comment: "")
             case .fourFingerHorizontalSwipe: return NSLocalizedString("4-finger Horizontal Swipe", comment: "")
             case .fourFingerVerticalSwipe: return NSLocalizedString("4-finger Vertical Swipe", comment: "")
+            case .fourFingerSwipeUp: return NSLocalizedString("4-finger Swipe Up", comment: "")
+            case .fourFingerSwipeDown: return NSLocalizedString("4-finger Swipe Down", comment: "")
         }
-    }
-
-    func isHorizontal() -> Bool {
-        return self == .threeFingerHorizontalSwipe || self == .fourFingerHorizontalSwipe
     }
 
     func isThreeFinger() -> Bool {
         return self == .threeFingerHorizontalSwipe || self == .threeFingerVerticalSwipe
     }
+
+    var fingerCount: Int { isThreeFinger() ? 3 : 4 }
 }
 
 enum LanguagePreference: CaseIterable, MacroPreference {

@@ -5,6 +5,8 @@
 "3-finger Horizontal Swipe" = "Horizontales 3-Finger-Wischen";
 "3-finger Vertical Swipe" = "Vertikales 3-Finger-Wischen";
 "4-finger Horizontal Swipe" = "Horizontales 4-Finger-Wischen";
+"4-finger Swipe Up" = "4-Finger-Wischen nach oben";
+"4-finger Swipe Down" = "4-Finger-Wischen nach unten";
 "4-finger Vertical Swipe" = "Vertikales 4-Finger-Wischen";
 "A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "Ein Debug-Profil (Versionen, Einstellungen, Hardware) ist angehängt, um das Problem zu diagnostizieren.";
 "A little time." = "Etwas Zeit.";

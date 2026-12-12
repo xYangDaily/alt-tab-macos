@@ -24,13 +24,13 @@ final class GestureTriggerKernelTests: XCTestCase {
     /// A frame where every listed touch is both active and down. `fingersDown` defaults to the number
     /// of active touches, which is the common case.
     private func frame(_ touches: [GestureTouch], fingersDown: Int? = nil, down: Set<String>? = nil,
-                       required: Int = 4, horizontal: Bool = true) -> GestureTriggerKernel.Frame {
+                       required: Int = 4, swipe: GestureTriggerKernel.Swipe = .horizontal) -> GestureTriggerKernel.Frame {
         GestureTriggerKernel.Frame(
             fingersDown: fingersDown ?? touches.count,
             activeTouches: touches,
             touchesDownIds: down ?? Set(touches.map { $0.id }),
             requiredFingers: required,
-            horizontal: horizontal)
+            swipe: swipe)
     }
 
     /// Every finger off the trackpad.
@@ -41,9 +41,10 @@ final class GestureTriggerKernelTests: XCTestCase {
     private static let fourFingers = ["A", "B", "C", "D"]
 
     /// Lands four fingers mid-trackpad; the first frame of a gesture only re-bases, never triggers.
-    private func land(_ kernel: GestureTriggerKernel, horizontal: Bool = true, required: Int = 4) {
+    private func land(_ kernel: GestureTriggerKernel, swipe: GestureTriggerKernel.Swipe = .horizontal,
+                      required: Int = 4) {
         let ids = Array(Self.fourFingers.prefix(required))
-        XCTAssertEqual(kernel.handle(frame(began(ids, x: 0.5, y: 0.5), required: required, horizontal: horizontal)), .ignore)
+        XCTAssertEqual(kernel.handle(frame(began(ids, x: 0.5, y: 0.5), required: required, swipe: swipe)), .ignore)
     }
 
     // MARK: - A. GestureTracker: a touch identity means nothing once the finger is up
@@ -147,8 +148,8 @@ final class GestureTriggerKernelTests: XCTestCase {
 
     func testVerticalSwipeTriggersWhenTheGestureIsVertical() {
         let kernel = GestureTriggerKernel()
-        land(kernel, horizontal: false)
-        XCTAssertEqual(kernel.handle(frame(moved(Self.fourFingers, x: 0.5, y: 0.55), horizontal: false)), .trigger)
+        land(kernel, swipe: .vertical)
+        XCTAssertEqual(kernel.handle(frame(moved(Self.fourFingers, x: 0.5, y: 0.55), swipe: .vertical)), .trigger)
     }
 
     /// Below `minSwipeDistance` nothing happens yet — the same grace the native Space swipe takes.
@@ -280,5 +281,51 @@ final class GestureTriggerKernelTests: XCTestCase {
         // measurement re-bases here, rather than counting the 0.03 travelled before the pause
         XCTAssertEqual(kernel.handle(frame(moved(["A", "B", "C"], x: 0.56, y: 0.5), required: 3)), .ignore)
         XCTAssertEqual(kernel.handle(frame(moved(["A", "B", "C"], x: 0.60, y: 0.5), required: 3)), .trigger)
+    }
+
+    // MARK: - G. A swipe that names its direction (the four-finger up/down gestures)
+
+    /// Fingers towards the top of the trackpad complete an `.up` swipe.
+    func testUpwardSwipeTriggersADirectionalGesture() {
+        let kernel = GestureTriggerKernel()
+        land(kernel, swipe: .up)
+        XCTAssertEqual(kernel.handle(frame(moved(Self.fourFingers, x: 0.5, y: 0.55), swipe: .up)), .trigger)
+    }
+
+    /// The same travel downwards is not an `.up` swipe: the axis alone can no longer be what decides, which is the
+    /// whole point of breaking the vertical gesture into up, down and either.
+    func testDownwardTravelDoesNotCompleteAnUpwardSwipe() {
+        let kernel = GestureTriggerKernel()
+        land(kernel, swipe: .up)
+        XCTAssertEqual(kernel.handle(frame(moved(Self.fourFingers, x: 0.5, y: 0.45), swipe: .up)), .ignore)
+    }
+
+    /// A plain `.vertical` swipe still takes either direction, so the older preference keeps working untouched.
+    func testAnAxisOnlyGestureTakesEitherDirection() {
+        let up = GestureTriggerKernel()
+        land(up, swipe: .vertical)
+        XCTAssertEqual(up.handle(frame(moved(Self.fourFingers, x: 0.5, y: 0.55), swipe: .vertical)), .trigger)
+        let down = GestureTriggerKernel()
+        land(down, swipe: .vertical)
+        XCTAssertEqual(down.handle(frame(moved(Self.fourFingers, x: 0.5, y: 0.45), swipe: .vertical)), .trigger)
+    }
+
+    /// A direction-specific swipe only fires when *every* finger went that way: one finger going the other way is a
+    /// pinch or a scroll, not a desktop step.
+    func testEveryFingerMustTravelTheRequestedWay() {
+        let kernel = GestureTriggerKernel()
+        let ids = Self.fourFingers
+        XCTAssertEqual(kernel.handle(frame(began(ids, x: 0.5, y: 0.5), swipe: .down)), .ignore)
+        let mixed = moved(["A", "B", "C"], x: 0.5, y: 0.45) + moved(["D"], x: 0.5, y: 0.55)
+        XCTAssertEqual(kernel.handle(frame(mixed, swipe: .down)), .ignore)
+    }
+
+    /// Travelling the wrong way does not cancel the gesture: the fingers can turn around within the same session and
+    /// still complete it. Only moving across the axis does that.
+    func testTurningAroundStillCompletesTheSwipe() {
+        let kernel = GestureTriggerKernel()
+        land(kernel, swipe: .down)
+        XCTAssertEqual(kernel.handle(frame(moved(Self.fourFingers, x: 0.5, y: 0.54), swipe: .down)), .ignore)
+        XCTAssertEqual(kernel.handle(frame(moved(Self.fourFingers, x: 0.5, y: 0.48), swipe: .down)), .trigger)
     }
 }

@@ -5,6 +5,8 @@
 "3-finger Horizontal Swipe" = "تمرير أفقي بثلاثة أصابع";
 "3-finger Vertical Swipe" = "تمرير عمودي بثلاثة أصابع";
 "4-finger Horizontal Swipe" = "تمرير أفقي بأربعة أصابع";
+"4-finger Swipe Up" = "تمرير لأعلى بأربعة أصابع";
+"4-finger Swipe Down" = "تمرير لأسفل بأربعة أصابع";
 "4-finger Vertical Swipe" = "تمرير عمودي بأربعة أصابع";
 "A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "تم إرفاق ملف تصحيح (الإصدارات، الإعدادات، العتاد) للمساعدة في تشخيص المشكلة.";
 "A little time." = "لحظة فقط.";

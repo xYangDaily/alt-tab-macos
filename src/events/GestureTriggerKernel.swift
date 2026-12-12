@@ -100,6 +100,30 @@ final class GestureTriggerKernel {
     /// again imitating the native Space swipe.
     static let maxSwipeDistanceInWrongDirection: CGFloat = 0.1
 
+    /// Which movement of the fingers counts as the trigger. A gesture that names a direction can be paired with
+    /// another one on the same axis — up and down — where the axis alone could not tell them apart.
+    enum Swipe: Equatable {
+        /// Either way along the horizontal axis.
+        case horizontal
+        /// Either way along the vertical axis.
+        case vertical
+        /// Towards the top of the trackpad. `NSTouch.normalizedPosition.y` grows that way, so this is an increasing y.
+        case up
+        /// Towards the bottom of the trackpad, i.e. a decreasing y — the sign `NavigationSwipeDetector` also uses.
+        case down
+
+        var isVertical: Bool { self != .horizontal }
+
+        /// Whether a travel of `onAxis` along the gesture's own axis is the one this swipe asks for.
+        func accepts(_ onAxis: CGFloat) -> Bool {
+            switch self {
+                case .horizontal, .vertical: return true
+                case .up: return onAxis > 0
+                case .down: return onAxis < 0
+            }
+        }
+    }
+
     /// One gesture event, already reduced to values by `TrackpadEvents`.
     struct Frame {
         /// Touches in `.began`, `.moved` or `.stationary` — i.e. fingers on the trackpad.
@@ -112,8 +136,8 @@ final class GestureTriggerKernel {
         let touchesDownIds: Set<String>
         /// 3 or 4, per the user's preference.
         let requiredFingers: Int
-        /// Whether the configured gesture is horizontal; decides which axis is the swipe's.
-        let horizontal: Bool
+        /// Which swipe is the trigger; decides both the axis and, when it names one, the direction.
+        let swipe: Swipe
     }
 
     enum Outcome: Equatable {
@@ -227,15 +251,17 @@ final class GestureTriggerKernel {
         // loop below falls straight through to triggering, so stop here.
         guard !distances.isEmpty else { return false }
         for distance in distances {
-            let (absX, absY) = (abs(distance.x), abs(distance.y))
-            let onAxis = frame.horizontal ? absX : absY
-            let offAxis = frame.horizontal ? absY : absX
+            let onAxis = frame.swipe.isVertical ? distance.y : distance.x
+            let offAxis = abs(frame.swipe.isVertical ? distance.x : distance.y)
             if offAxis >= Self.maxSwipeDistanceInWrongDirection {
                 swipeStillPossible = false
                 Logger.debug { "swipe cancelled: travelled \(offAxis) across its axis" }
                 return false
             }
-            guard onAxis >= Self.minSwipeDistance else { return false }
+            guard abs(onAxis) >= Self.minSwipeDistance else { return false }
+            // A direction-specific gesture only fires when every finger went that way. A swipe the other way is
+            // not a cancelled gesture, just not ours: the fingers can still turn around and complete it.
+            guard frame.swipe.accepts(onAxis) else { return false }
         }
         resetTrigger()
         return true

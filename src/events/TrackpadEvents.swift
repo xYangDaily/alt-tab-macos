@@ -154,7 +154,7 @@ class TrackpadEvents {
         guard touches.count > 0 else  { return false }
         let touchesDown = touches.filter { $0.phase == .began || $0.phase == .moved || $0.phase == .stationary }
         let fingersDown = touchesDown.count
-        let requiredFingers = Preferences.nextWindowGesture.isThreeFinger() ? 3 : 4
+        let requiredFingers = Preferences.nextWindowGesture.fingerCount
         // Arm the absorbing tap only once absorbing is possible at all. The trigger needs `requiredFingers`
         // down AND `minSwipeDistance` travelled after that, so arming on the finger count lands many
         // events before the one that has to be swallowed. One- and two-finger use — pointing, scrolling,
@@ -177,7 +177,7 @@ class TrackpadEvents {
         }
         let frame = GestureTriggerKernel.Frame(
             fingersDown: fingersDown, activeTouches: activeTouches, touchesDownIds: touchesDownIds,
-            requiredFingers: requiredFingers, horizontal: Preferences.nextWindowGesture.isHorizontal())
+            requiredFingers: requiredFingers, swipe: swipe(Preferences.nextWindowGesture))
         guard triggerKernel.handle(frame) == .trigger else { return false } // don't absorb the touch event
         DispatchQueue.main.async {
             ScrollwheelEvents.toggle(true)
@@ -185,6 +185,38 @@ class TrackpadEvents {
             App.showUiOrCycleSelection(Preferences.gestureIndex, false)
         }
         return true // absorb the touch event, so the focused app doesn't also act on it
+    }
+
+    /// Feeds a synthetic vertical swipe through the kernel with the configured gesture, for the `--qa-swipe`
+    /// diagnostic: the preference, its axis, its direction and its finger count are the production ones. Only the
+    /// touches are made up, which is the one thing a headless check cannot produce.
+    static func qaSwipe(_ dy: CGFloat) -> (preference: GesturePreference, fingers: Int, triggered: Bool) {
+        let preference = Preferences.nextWindowGesture
+        let count = preference.fingerCount
+        // Nothing listens while the gesture is off: the taps are pulled out of the event stream entirely.
+        guard preference != .disabled else { return (preference, count, false) }
+        let ids = (0..<count).map { "qa\($0)" }
+        let down = Set(ids)
+        let began = ids.map { GestureTouch(id: $0, position: NSPoint(x: 0.5, y: 0.5), isBegan: true) }
+        let moved = ids.map { GestureTouch(id: $0, position: NSPoint(x: 0.5, y: 0.5 + dy), isBegan: false) }
+        let kernel = GestureTriggerKernel()
+        func frame(_ touches: [GestureTouch]) -> GestureTriggerKernel.Frame {
+            GestureTriggerKernel.Frame(fingersDown: count, activeTouches: touches, touchesDownIds: down,
+                requiredFingers: count, swipe: swipe(preference))
+        }
+        _ = kernel.handle(frame(began))
+        return (preference, count, kernel.handle(frame(moved)) == .trigger)
+    }
+
+    /// Which swipe the configured gesture is: the axis, and for the four-finger vertical cases that name one, the
+    /// direction the fingers have to travel. `NSTouch.normalizedPosition.y` grows towards the top of the trackpad.
+    private static func swipe(_ preference: GesturePreference) -> GestureTriggerKernel.Swipe {
+        switch preference {
+            case .threeFingerHorizontalSwipe, .fourFingerHorizontalSwipe: return .horizontal
+            case .fourFingerSwipeUp: return .up
+            case .fourFingerSwipeDown: return .down
+            default: return .vertical
+        }
     }
 
     /// **One line per launch on the first gesture that reaches the decoder**, so a run's log says whether

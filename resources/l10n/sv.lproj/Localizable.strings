@@ -5,6 +5,8 @@
 "3-finger Horizontal Swipe" = "Horisontellt svep med 3 fingrar";
 "3-finger Vertical Swipe" = "Vertikalt svep med 3 fingrar";
 "4-finger Horizontal Swipe" = "Horisontellt svep med 4 fingrar";
+"4-finger Swipe Up" = "Svep uppåt med 4 fingrar";
+"4-finger Swipe Down" = "Svep nedåt med 4 fingrar";
 "4-finger Vertical Swipe" = "Vertikalt svep med 4 fingrar";
 "A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "En felsökningsprofil (versioner, inställningar, hårdvara) bifogas för att hjälpa till att diagnostisera problemet.";
 "A little time." = "Lite tid.";

@@ -5,6 +5,8 @@
 "3-finger Horizontal Swipe" = "三指水平滑動";
 "3-finger Vertical Swipe" = "三指垂直滑動";
 "4-finger Horizontal Swipe" = "四指水平滑動";
+"4-finger Swipe Up" = "四指上滑";
+"4-finger Swipe Down" = "四指下滑";
 "4-finger Vertical Swipe" = "四指垂直滑動";
 "A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "已附上除錯資訊（版本、設定、硬體）以協助診斷問題。";
 "A little time." = "花點時間。";

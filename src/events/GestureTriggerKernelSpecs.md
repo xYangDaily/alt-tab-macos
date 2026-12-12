@@ -96,10 +96,24 @@ Per event, while the switcher is closed:
    forgiving off-axis wanders; it must not clear any verdict about the session.
 5. **The swipe itself** — needs `swipeStillPossible`, a gesture already under way (the first frame
    only records start positions), a non-empty set of readable distances, every touch within
-   `maxSwipeDistanceInWrongDirection` across the axis, and every touch past `minSwipeDistance` along
-   it. Then `.trigger`, and reset so the same gesture can't fire twice.
+   `maxSwipeDistanceInWrongDirection` across the axis, every touch past `minSwipeDistance` along it,
+   and — for a gesture that names one — every touch travelling the required direction. Then
+   `.trigger`, and reset so the same gesture can't fire twice.
 
 Constants: `minSwipeDistance` 0.015, `maxSwipeDistanceInWrongDirection` 0.1.
+
+### `Frame.swipe`: axis, and optionally direction
+
+`Swipe` is `.horizontal`, `.vertical`, `.up` or `.down`. The first two accept either direction along
+their axis, which is what the existing gesture preferences ask for. `.up` and `.down` name the way the
+fingers have to travel, and exist because a vertical swipe means something to the system already —
+Mission Control from below, App Exposé from above — so AltTab's four-finger vertical gesture is offered
+three ways (up, down, or either) for a user to slip it into whichever direction is free.
+
+`NSTouch.normalizedPosition.y` grows towards the top of the trackpad, so `.up` is an increasing y, the
+same sign `NavigationSwipeDetector` uses for its steps. A swipe the other way is **not** a cancelled
+gesture: only moving across the axis latches `swipeStillPossible` off. Fingers that set off the wrong
+way can turn around within the same session and still complete it.
 
 ---
 
@@ -160,3 +174,15 @@ Mirrors `GestureTriggerKernelTests.swift` 1:1.
   claim the session" safe, and why the stricter `!=` variant was reverted.
 - **testFingerPausingMidSwipeOnlyRestartsTheMeasurement** — the line between the two things a pause may
   do: it re-bases the measurement (so travel must be fresh from there) but never spends the session.
+
+### G. A swipe that names its direction (the four-finger up/down gestures)
+- **testUpwardSwipeTriggersADirectionalGesture** — fingers towards the top of the trackpad complete an
+  `.up` swipe.
+- **testDownwardTravelDoesNotCompleteAnUpwardSwipe** — the same travel the other way does not, so the
+  axis alone is no longer what decides.
+- **testAnAxisOnlyGestureTakesEitherDirection** — a plain `.vertical` gesture still fires both ways, so
+  the older preference is untouched by the split.
+- **testEveryFingerMustTravelTheRequestedWay** — three fingers one way and one the other is a pinch, not
+  a swipe.
+- **testTurningAroundStillCompletesTheSwipe** — starting off the wrong way does not cancel; reversing
+  within the same session completes it.

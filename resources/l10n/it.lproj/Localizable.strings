@@ -5,6 +5,8 @@
 "3-finger Horizontal Swipe" = "Scorrimento orizzontale a 3 dita";
 "3-finger Vertical Swipe" = "Scorrimento verticale a 3 dita";
 "4-finger Horizontal Swipe" = "Scorrimento orizzontale a 4 dita";
+"4-finger Swipe Up" = "Scorrimento verso l'alto a 4 dita";
+"4-finger Swipe Down" = "Scorrimento verso il basso a 4 dita";
 "4-finger Vertical Swipe" = "Scorrimento verticale a 4 dita";
 "A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "È allegato un profilo di debug (versioni, impostazioni, hardware) per aiutare a diagnosticare il problema.";
 "A little time." = "Un attimo.";
