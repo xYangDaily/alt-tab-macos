@@ -22,6 +22,9 @@ struct SelectionWindow: Equatable {
     /// Being a newcomer is not on its own a reason to step over it — see `defaultPickIndexAsOfSummon`,
     /// which only does so for the ones that lengthened the list rather than replaced a window that left it.
     var appearedAfterSummon = false
+    /// Whether this window lives on the desktop the user is looking at. Defaults to `true` so a list that models a
+    /// single desktop reads as one.
+    var onCurrentSpace = true
 }
 
 /// Snapshot of everything the kernel needs to pick the next selection. No globals, no AppKit.
@@ -158,7 +161,23 @@ enum SelectionResolver {
         }
         if let previous = i.previousWindowWhileConfirming, let first = i.list.firstIndex(where: { $0.visible }),
            i.list[first].id == previous { return first }
+        if let idx = currentSpacePickIndex(i) { return idx }
         return defaultPickIndexAsOfSummon(i.list, i.visibleCountAtSummon, i.currentWindowIsDrawn)
+    }
+
+    /// The default pick, restricted to the desktop the user is on. After a Space switch the two most recently focused
+    /// windows are usually both on the desktop that was just left — none of them gained focus by switching — so the
+    /// global pick hands back a window that pulls the user off the desktop they are looking at when they confirm.
+    /// `nil` (leaving the global rules in charge) when the list is not split across desktops, or the current desktop
+    /// has no drawn window.
+    private static func currentSpacePickIndex(_ i: SelectionInputs) -> Int? {
+        let indexes = i.list.indices.filter { i.list[$0].onCurrentSpace }
+        guard indexes.count < i.list.count else { return nil }
+        let local = indexes.map { i.list[$0] }
+        guard local.contains(where: { $0.visible }) else { return nil }
+        let arrivals = local.filter { $0.appearedAfterSummon }.count
+        let visibleAtSummon = max(0, local.filter { $0.visible }.count - arrivals)
+        return defaultPickIndexAsOfSummon(local, visibleAtSummon, i.currentWindowIsDrawn).map { indexes[$0] }
     }
 
     /// The default pick, over the MRU as it stood when the shortcut was pressed.

@@ -111,6 +111,14 @@ close it is per-window identity, and the cheap version (the frontmost app's lowe
 selects the current window itself in the grouped-tab case below, where a hidden tab holds rank 0 while the
 current window sits behind it. A worse bug than the one being fixed, so the gap stays.
 
+**The default pick stays on the desktop the user is looking at.** Switching Space focuses no window, so the two most
+recently focused windows are usually both on the desktop that was just left; picking there hands the user a window that
+pulls them off the desktop they switched to as soon as they confirm. So when the list is split across desktops and the
+current one has a drawn window, the default pick (`defaultPickIndexAsOfSummon`, including its step over the current
+window) is computed over that desktop's windows only. A list that is not split, or a current desktop with nothing drawn,
+keeps the global rules — `Recently Focused First` is where this was reported, but the correction is in the shared
+default pick, not in one ordering.
+
 The pick counts the MRU **as of the summon**: windows flagged `appearedAfterSummon` are stepped
 over. The drawn list keeps showing the truth — a window created and focused behind the switcher takes tile 0
 and pushes everything along — but "the window you were on before" is a question about the moment the shortcut
@@ -142,6 +150,12 @@ question from the frontmost app's windows (#5960) · plus direct helper-kernel c
 - **testInitialPickTwoVisibleDefaultRules** — default Cmd-Tab cycles to slot 1.
 - **testInitialPickTopTwoMinimized** — both top windows minimized → land on index 0, not cycle past.
 - **testInitialPickUseLastFocusedRule** — alpha/space ordering → pick lowest `lastFocusOrder`.
+- **testInitialPickAfterSpaceSwitchStaysOnTheCurrentSpace** — after a Space switch, a `Recently Focused First` list whose
+  top two windows are on the desktop just left still picks on the desktop the user is looking at.
+- **testInitialPickOnTheCurrentSpaceStepsOverTheCurrentWindow** — within that desktop the pick is still "the window you
+  were on before", i.e. the current window is stepped over.
+- **testInitialPickWithoutWindowsOnTheCurrentSpaceUsesTheGlobalPick** — nothing drawn on the current desktop → the global
+  rules answer, as before.
 - **testInitialPickAllInvisible** — everything filtered out → `clearTargetAndHover`.
 - **testInitialPickSkipsWindowlessInLastFocusedRule** — windowless entries skipped when scanning.
 

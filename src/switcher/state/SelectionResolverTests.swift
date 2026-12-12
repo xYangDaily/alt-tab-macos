@@ -18,10 +18,10 @@ final class SelectionResolverTests: XCTestCase {
     /// Concise window builder. Defaults model the common case: visible, non-minimized, non-windowless.
     private func w(_ id: String, focusOrder: Int = 0, visible: Bool = true,
                    minimized: Bool = false, windowless: Bool = false,
-                   appearedAfterSummon: Bool = false) -> SelectionWindow {
+                   appearedAfterSummon: Bool = false, onCurrentSpace: Bool = true) -> SelectionWindow {
         SelectionWindow(id: id, visible: visible, lastFocusOrder: focusOrder,
                         isMinimized: minimized, isWindowlessApp: windowless,
-                        appearedAfterSummon: appearedAfterSummon)
+                        appearedAfterSummon: appearedAfterSummon, onCurrentSpace: onCurrentSpace)
     }
 
     /// Mid-session refresh with most knobs in their default position. The test customizes only
@@ -180,6 +180,36 @@ final class SelectionResolverTests: XCTestCase {
     func testInitialPickUseLastFocusedRule() {
         let list = [w("a", focusOrder: 5), w("b", focusOrder: 0), w("c", focusOrder: 3)]
         let i = inputs(list: list, useLastFocusedRule: true)
+        XCTAssertEqual(SelectionResolver.decide(i), .resetThenSelect(1))
+    }
+
+    /// A5b. `Recently Focused First` order, after the user switched desktop: the two most recently focused windows
+    /// are both on the desktop that was just left, so the global default pick would hand back a window there. The pick
+    /// stays on the desktop the user is looking at instead.
+    func testInitialPickAfterSpaceSwitchStaysOnTheCurrentSpace() {
+        let list = [w("left-a", focusOrder: 0, onCurrentSpace: false),
+                    w("left-b", focusOrder: 1, onCurrentSpace: false),
+                    w("here-a", focusOrder: 2),
+                    w("here-b", focusOrder: 3)]
+        let i = inputs(list: list, useLastFocusedRule: false)
+        XCTAssertEqual(SelectionResolver.decide(i), .resetThenSelect(3))
+    }
+
+    /// A5c. The current desktop's own windows are the only candidates, and the current window is stepped over — the
+    /// pick is still "the window you were on before", just within this desktop.
+    func testInitialPickOnTheCurrentSpaceStepsOverTheCurrentWindow() {
+        let list = [w("here-current", focusOrder: 0),
+                    w("here-previous", focusOrder: 1),
+                    w("left", focusOrder: 2, onCurrentSpace: false)]
+        let i = inputs(list: list, useLastFocusedRule: false)
+        XCTAssertEqual(SelectionResolver.decide(i), .resetThenSelect(1))
+    }
+
+    /// A5d. Nothing drawn on the current desktop: the global rules still answer, so the list behaves as before.
+    func testInitialPickWithoutWindowsOnTheCurrentSpaceUsesTheGlobalPick() {
+        let list = [w("left-a", focusOrder: 0, onCurrentSpace: false),
+                    w("left-b", focusOrder: 1, onCurrentSpace: false)]
+        let i = inputs(list: list, useLastFocusedRule: false)
         XCTAssertEqual(SelectionResolver.decide(i), .resetThenSelect(1))
     }
 

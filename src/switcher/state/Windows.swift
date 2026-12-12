@@ -316,13 +316,15 @@ class Windows {
     private static func selectionSnapshot() -> [SelectionWindow] {
         // No session (a CLI read) means nothing is a newcomer, hence the `?? true` fallback below.
         let presentAtSummon = SwitcherSession.current?.windowIdsAtSummon
+        let currentSpaceId = Spaces.currentSpaceId
         return list.map {
             SelectionWindow(id: $0.id,
                             visible: shouldDisplay($0),
                             lastFocusOrder: $0.lastFocusOrder,
                             isMinimized: $0.isMinimized,
                             isWindowlessApp: $0.isWindowlessApp,
-                            appearedAfterSummon: !(presentAtSummon?.contains($0.id) ?? true))
+                            appearedAfterSummon: !(presentAtSummon?.contains($0.id) ?? true),
+                            onCurrentSpace: $0.spaceIds.contains(currentSpaceId))
         }
     }
 
