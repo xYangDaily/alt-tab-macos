@@ -164,7 +164,16 @@ Coverage spans the grid, tile presentation and the actual AppKit panel.
 - **testAddControlMirrorsInRtl** — the control follows the desktop order in RTL, staying past the last column.
 `reorderedColumnOrigins` answers where every column would sit if one were moved, using the same packing as
 `columnFrames` — that is what lets a drag draw the arrangement the drop will produce without laying the grid out again.
+`cardShiftOffsets` answers how far every card moves while one is carried to another desktop: the column it came from
+closes the hole it left, and the column it is over opens a slot at the row it would be inserted at, so no card stays
+covered for the length of the gesture. Both columns answer 0 while the drag is still over its own desktop, because the
+order inside a desktop is the switcher's own sort — a slot opened there would promise a rearrangement the drop cannot
+keep.
 
 - **testReorderedColumnOriginsPackLikeTheRealLayout** — `reorderedColumnOrigins` repacks the columns exactly as
   `columnFrames` does for the drop (forward, backward, identity), and refuses an index that is not a column.
 - **testReorderedColumnOriginsMirrorInRtl** — the same move packs towards the left in RTL.
+- **testDraggedCardMakesRoomInTheTargetColumn** — the cards behind the dragged one move up to close the hole while the
+  target column's cards from the insertion row move down; past the target's last card nothing moves there, and from the
+  source's last row there is no hole to close.
+- **testDraggedCardLeavesItsOwnColumnAlone** — a drag that stays over its own desktop moves nothing.

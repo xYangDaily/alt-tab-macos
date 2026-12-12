@@ -324,6 +324,26 @@ enum TileGridLayout {
             maxY: firstRowY + CGFloat(rowCount) * (tileHeight + padding) + bottomInset)
     }
 
+    /// The vertical offset every card takes while another one is dragged from one desktop to another: the column being
+    /// left closes the hole, and the column being entered opens a slot at `insertionRow`, so nothing is covered for the
+    /// length of the gesture. Both columns answer `0` per card when the drag stays over its own desktop — the order
+    /// inside a desktop is the switcher's own sort, so opening a slot there would promise a rearrangement the drop
+    /// cannot keep.
+    static func cardShiftOffsets(_ columns: [[CGRect]], fromColumn: Int, fromRow: Int, toColumn: Int,
+                                 insertionRow: Int, pitch: CGFloat) -> [[CGFloat]] {
+        guard columns.indices.contains(fromColumn), columns.indices.contains(toColumn),
+              fromColumn != toColumn else { return columns.map { $0.map { _ in 0 } } }
+        return columns.indices.map { column in
+            columns[column].indices.map { row in
+                switch column {
+                    case fromColumn: return row > fromRow ? -pitch : 0
+                    case toColumn: return row >= insertionRow ? pitch : 0
+                    default: return 0
+                }
+            }
+        }
+    }
+
     /// Where every column sits when the one at `from` is dropped at `to`, measured the way `columnFrames` is: the
     /// columns pack from the first one's edge with `padding` between them, so a preview of a move can be drawn without
     /// laying the grid out again. `from == to` answers the arrangement as it stands. `nil` only for an index that is

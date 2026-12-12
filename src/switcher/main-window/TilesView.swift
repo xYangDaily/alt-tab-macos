@@ -47,6 +47,27 @@ class TilesView {
         var applied: [CGFloat]
     }
     private static var spaceDrag: SpaceDragPreview?
+
+    /// A card being dragged towards another desktop. It follows the pointer while the two columns involved rearrange
+    /// themselves: the one it came from closes the hole, the one it is over opens a slot. Every offset is measured from
+    /// the frames taken when the gesture began, so a retarget mid-drag cannot accumulate drift.
+    private struct WindowDrag {
+        let view: TileView
+        let frame: CGRect
+        let grabOffset: CGPoint
+        /// The cards of each column in row order, and the frames they had when the drag began.
+        let cards: [[TileView]]
+        let frames: [[CGRect]]
+        /// The distance between two rows, which is what a card moves by to make room.
+        let pitch: CGFloat
+        let sourceColumn: Int
+        let sourceRow: Int
+        var targetColumn: Int
+        var insertionRow: Int
+        /// The offset already applied to each card, by column and row.
+        var applied: [[CGFloat]]
+    }
+    private static var windowDrag: WindowDrag?
     static var thumbnailsWidth = CGFloat(0.0)
     static var thumbnailsHeight = CGFloat(0.0)
     static var layoutCache = LayoutCache()
@@ -773,6 +794,19 @@ class TilesView {
     /// What each title bar currently reads, in the same order.
     static var titleBarNamesForQa: [String] { spaceTitleBars.filter { !$0.isHidden }.map(\.name) }
 
+    /// Every column's card tops, for the `--qa-card-drag` diagnostic: the rearrangement is a change in these numbers.
+    static var columnCardTopsForQa: [[CGFloat]] { columnCardViews().map { $0.map(\.frame.minY) } }
+
+    /// The window held by the card being dragged, for the `--qa-card-drop` diagnostic.
+    static var draggedWindowIdForQa: CGWindowID? { windowDrag?.view.window_?.cgWindowId }
+
+    /// The frame of the card under a point, for the `--qa-card-drag` diagnostic. The card is looked up by what was
+    /// grabbed, not by where it is now, so a card that has moved still reports its own frame.
+    static func cardFrameForQa(at location: CGPoint) -> CGRect? {
+        guard let drag = windowDrag else { return thumbnailOverView.findTarget(location)?.frame }
+        return drag.view.frame
+    }
+
     /// The left edge of each column's handle, for the `--qa-space-drag` diagnostic.
     static var handleOriginsForQa: [CGFloat] {
         spaceTitleBars.filter { !$0.isHidden }.map { $0.frame.minX }
@@ -804,6 +838,12 @@ class TilesView {
         }
         if let column = titleBarColumn(at: location) { return spaceId(inColumn: column) }
         return spaceSlotViews.first { !$0.isHidden && $0.superview != nil && $0.frame.contains(location) }?.spaceId
+    }
+
+    /// The desktop of the column band under the point. A desktop is a column, so its top edge, its cards and the blank
+    /// strip below them are all the same desktop, and a card dragged onto any of them lands there.
+    static func spaceId(inColumnBandAt location: CGPoint) -> UInt64? {
+        DragAndDropResolver.columnUnder(x: location.x, columns: columnFrames).flatMap { spaceId(inColumn: $0) }
     }
 
     /// The column under the point, cards or title bar. `nil` outside every column, which a title-bar drag reads as
@@ -923,6 +963,134 @@ class TilesView {
 
     private static func shift(_ view: NSView, by dx: CGFloat) {
         view.frame.origin.x += dx
+    }
+
+    static var isWindowDragActive: Bool { windowDrag != nil }
+
+    /// Picks the card up: it moves above the others, from where it was grabbed, so the pointer does not pull its corner
+    /// to the cursor. `pointer` is in the grid's coordinates.
+    static func beginWindowDrag(_ view: TileView, grabbedAt grabPoint: CGPoint) {
+        let cards = columnCardViews()
+        guard let spaceId = view.spaceId, let source = columnSpaceIds.firstIndex(of: spaceId),
+              let row = cards[source].firstIndex(where: { $0 === view }) else { return }
+        let frames = cards.map { $0.map(\.frame) }
+        windowDrag = WindowDrag(view: view, frame: view.frame,
+            grabOffset: CGPoint(x: grabPoint.x - view.frame.minX, y: grabPoint.y - view.frame.minY),
+            cards: cards, frames: frames, pitch: rowPitch(frames), sourceColumn: source, sourceRow: row,
+            targetColumn: source, insertionRow: row, applied: cards.map { $0.map { _ in 0 } })
+        thumbnailOverView.hideWindowControls()
+        if let document = scrollView.documentView {
+            document.addSubview(view, positioned: .below, relativeTo: thumbnailOverView)
+        }
+    }
+
+    static func updateWindowDrag(pointer: CGPoint) {
+        guard var drag = windowDrag else { return }
+        drag.view.setFrameOrigin(NSPoint(x: pointer.x - drag.grabOffset.x, y: pointer.y - drag.grabOffset.y))
+        drag.targetColumn = columnUnderPointer(pointer.x) ?? drag.sourceColumn
+        drag.insertionRow = insertionRow(in: drag)
+        applyWindowDragOffsets(drag)
+    }
+
+    /// The column the pointer is over, or the nearest one when it is in a gap: the rearrangement must not stop each
+    /// time the pointer crosses the padding between two columns.
+    private static func columnUnderPointer(_ x: CGFloat) -> Int? {
+        if let index = columnFrames.firstIndex(where: { x >= $0.minX && x <= $0.maxX }) { return index }
+        return DragAndDropResolver.nearestColumn(to: x, among: columnFrames.map(\.midX))
+    }
+
+    /// How many of the target column's cards sit above the dragged one.
+    private static func insertionRow(in drag: WindowDrag) -> Int {
+        guard drag.frames.indices.contains(drag.targetColumn) else { return 0 }
+        let rows = drag.frames[drag.targetColumn].indices.filter {
+            !(drag.targetColumn == drag.sourceColumn && $0 == drag.sourceRow)
+        }
+        return DragAndDropResolver.insertionIndex(for: rows.map { drag.frames[drag.targetColumn][$0].midY },
+            draggedCenter: drag.view.frame.midY)
+    }
+
+    private static func applyWindowDragOffsets(_ drag: WindowDrag) {
+        windowDrag = drag
+        let offsets = TileGridLayout.cardShiftOffsets(drag.frames, fromColumn: drag.sourceColumn,
+            fromRow: drag.sourceRow, toColumn: drag.targetColumn, insertionRow: drag.insertionRow, pitch: drag.pitch)
+        var applied = drag.applied
+        for column in offsets.indices {
+            for row in offsets[column].indices {
+                let move = offsets[column][row] - applied[column][row]
+                guard abs(move) > 0.5 else { continue }
+                animate(drag.cards[column][row], toY: drag.cards[column][row].frame.minY + move)
+                applied[column][row] = offsets[column][row]
+            }
+        }
+        windowDrag?.applied = applied
+    }
+
+    private static func rowPitch(_ frames: [[CGRect]]) -> CGFloat {
+        let fromCards = frames.lazy.compactMap { rows -> CGFloat? in
+            rows.count > 1 ? rows[1].minY - rows[0].minY : nil
+        }.first
+        return fromCards ?? lastPlan.map { $0.metrics.tileHeight + $0.metrics.padding } ?? 0
+    }
+
+    /// The cards of each column, in row order.
+    private static func columnCardViews() -> [[TileView]] {
+        columnSpaceIds.map { spaceId in
+            recycledViews.filter { $0.superview != nil && $0.spaceId == spaceId }
+                .sorted { $0.frame.minY < $1.frame.minY }
+        }
+    }
+
+    /// Puts the card down. Dropped on another desktop it animates into that column, which is where the grid will show it
+    /// once the move lands; dropped anywhere else it goes back to the slot it came from. Until then it stays under the
+    /// pointer, so a refused move (yabai says why in the log) is followed by the layout putting it back.
+    @discardableResult
+    static func settleWindowDrag(landingSpaceId: UInt64?) -> CGPoint? {
+        guard let drag = windowDrag else { return nil }
+        windowDrag = nil
+        let landing = landingSpaceId.flatMap { _ in landingOrigin(drag) }
+        if landing == nil {
+            // Not a move: the columns that made room have to take their cards back before the card goes home.
+            let offsets = drag.applied
+            for column in offsets.indices {
+                for row in offsets[column].indices where abs(offsets[column][row]) > 0.5 {
+                    animate(drag.cards[column][row], toY: drag.frames[column][row].minY)
+                }
+            }
+        }
+        animate(drag.view, to: landing ?? drag.frame.origin)
+        return landing ?? drag.frame.origin
+    }
+
+    /// The slot the drag opened in its target column: the row it was dropped on, or the row after the column's last
+    /// card when it was dropped past the end.
+    private static func landingOrigin(_ drag: WindowDrag) -> CGPoint? {
+        guard drag.targetColumn != drag.sourceColumn, columnFrames.indices.contains(drag.targetColumn) else {
+            return nil
+        }
+        let column = columnFrames[drag.targetColumn]
+        let rows = drag.frames[drag.targetColumn]
+        let y = rows.indices.contains(drag.insertionRow) ? rows[drag.insertionRow].minY
+            : (rows.last.map { $0.minY + drag.pitch } ?? column.minY)
+        return CGPoint(x: (column.midX - drag.frame.width / 2).rounded(), y: y)
+    }
+
+    private static func animate(_ view: NSView, to origin: CGPoint, duration: TimeInterval = 0.2) {
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = duration
+            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            view.animator().setFrameOrigin(origin)
+        }
+    }
+
+    private static func animate(_ view: NSView, toY y: CGFloat, duration: TimeInterval = 0.18) {
+        animate(view, to: CGPoint(x: view.frame.minX, y: y), duration: duration)
+    }
+
+    /// Highlights the desktop a dragged card would land on, on its handle.
+    static func setWindowDropTarget(spaceId: UInt64?) {
+        for view in spaceTitleBars where !view.isHidden {
+            view.setDragState(isSource: false, isTarget: spaceId != nil && view.spaceId == spaceId)
+        }
     }
 
     static func setCloseButtonPressed(_ spaceId: UInt64?) {

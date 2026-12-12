@@ -92,12 +92,27 @@ Mirrors `DragAndDropResolverTests.swift` 1:1.
 - **testWindowDragNeedsAMovableWindowAndBothSpaces** — a fullscreen window, or a missing source/target Space, rejects it.
 
 ### G. Moving a whole Space by its title bar
+The desktop a card is dropped on is read from the pointer's column, never from the card under it: the dragged card
+follows the pointer, so asking what is under the cursor would always answer with the desktop it came from. A desktop is
+a column band, so releasing over its top edge, its cards or the blank strip below them all move the window there.
+
+A dragged card is carried by the pointer, and the desktop it is over makes room: that column's cards from the row it
+would be inserted at slide down, and the cards of the desktop it left slide up to close the hole. `insertionIndex`
+decides the row — the count of cards whose centre is above the dragged one, which is what puts a card dragged past the
+bottom at the end of the column.
+
 While the handle is dragged, the desktop is carried as one block — its handle, its cards and its slot move together —
 and the columns it passes slide into the place it left, animated, so the grid shows the arrangement the drop will
 produce. Which column it trades with is decided by `nearestColumn`: the grabbed block's centre against the columns'
 original centres, so the swap happens at the halfway point and a block dragged back returns the columns it passed.
 Releasing on its own column is a click on the handle and puts everything back.
 
+- **testColumnBandAnswersTheWholeDesktop** — a point across a desktop's whole band answers that desktop, so empty
+  space below its cards is as good a drop target as a card is.
+- **testColumnBandFallsBackToTheNearerColumnInsideTheGrid** — the gap between two columns answers the nearer one;
+  outside the columns (including past the last one) nothing does.
+- **testDraggedCardInsertsAfterTheCardsAboveIt** — the slot a dragged card opens is the row after however many cards
+  sit above it, so dragging past the bottom of a column opens the slot after its last card.
 - **testDraggedDesktopTargetsTheNearestColumn** — the grabbed desktop targets the column whose centre is nearest.
 - **testDraggedDesktopOnTheBoundaryKeepsTheEarlierColumn** — exactly halfway keeps the earlier column, so it cannot
   flicker between two slots.

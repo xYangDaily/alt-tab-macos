@@ -76,6 +76,23 @@ enum DragAndDropResolver {
         return closest?.offset
     }
 
+    /// The column whose band contains `x` — a desktop is a column, so its top edge and the blank strip below its
+    /// cards are the same desktop. A point in the gap between two columns belongs to the nearer one, and a point outside
+    /// the columns (the padding around the grid, or the control that adds a desktop) belongs to none.
+    static func columnUnder(x: CGFloat, columns: [CGRect]) -> Int? {
+        guard let first = columns.first, let last = columns.last,
+              x >= first.minX, x <= last.maxX else { return nil }
+        if let index = columns.firstIndex(where: { x >= $0.minX && x <= $0.maxX }) { return index }
+        return nearestColumn(to: x, among: columns.map(\.midX))
+    }
+
+    /// How many of `centers` sit above the dragged card: the index a slot would open at if it were dropped there.
+    /// Counting rather than picking the nearest centre is what puts a card dragged past the last one at the end of the
+    /// column instead of between the two bottom cards.
+    static func insertionIndex(for centers: [CGFloat], draggedCenter: CGFloat) -> Int {
+        centers.filter { $0 < draggedCenter }.count
+    }
+
     /// The desktop pair a title-bar drag moves: the grabbed Space, and the one whose column it was released on. `nil`
     /// means "not a reorder" — the press did not grab a bar, the pointer never travelled, or it came back to the same
     /// column, which is a click on the handle rather than a move.

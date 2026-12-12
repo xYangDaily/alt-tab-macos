@@ -127,6 +127,12 @@ class CliServer {
         if rawValue.hasPrefix("--qa-control-click=") {
             return qaControlClick(String(rawValue.dropFirst("--qa-control-click=".count)))
         }
+        if rawValue.hasPrefix("--qa-card-drop=") {
+            return qaCardDrop(String(rawValue.dropFirst("--qa-card-drop=".count)))
+        }
+        if rawValue.hasPrefix("--qa-card-drag=") {
+            return qaCardDrag(String(rawValue.dropFirst("--qa-card-drag=".count)))
+        }
         if rawValue.hasPrefix("--qa-space-drag=") {
             return qaSpaceDrag(String(rawValue.dropFirst("--qa-space-drag=".count)))
         }
@@ -511,7 +517,7 @@ class CliServer {
         guard parts.count == 2, let spaceId = UInt64(parts[0]), let first = positions.first,
               let bar = TilesView.titleBarFramesForQa.first(where: { $0.spaceId == spaceId }) else { return error }
         // The press goes through the same handler the mouse tap uses, on the grabbed desktop's own handle.
-        CursorEvents.pressControl(at: CGPoint(x: first, y: bar.frame.midY))
+        CursorEvents.armGesture(at: CGPoint(x: first, y: bar.frame.midY))
         var steps = [QaSpaceDragStep(pointerX: first, handleX: TilesView.handleOriginsForQa)]
         for position in positions.dropFirst() {
             CursorEvents.dragSpaceTitleBar(toOverlayX: position)
@@ -521,6 +527,72 @@ class CliServer {
         // Put the panel back where the real Space order says it belongs: the probe never asked yabai for the move.
         TilesView.updateItemsAndLayout(nil)
         return QaSpaceDrag(steps: steps, afterDrop: TilesView.handleOriginsForQa)
+    }
+
+    private struct QaCardDragStep: Codable {
+        var pointer: CGPoint
+        /// The dragged card's own frame, which is what has to follow the pointer.
+        var card: CGRect
+        var dragging: Bool
+        /// Top of every card, grouped by column: the columns swapping rows is what should be visible here.
+        var cardTops: [[CGFloat]]
+    }
+
+    private struct QaCardDrag: Codable {
+        var steps: [QaCardDragStep]
+        /// Where the card came to rest: the column it was dropped into, or the slot it came from.
+        var afterDrop: CGPoint?
+    }
+
+    /// Drags a card with synthetic pointer positions (`--qa-card-drag=<x1,y1>:<x2,y2>:...`), reporting where the card
+    /// itself ended up at each step — the press and the drag are the production handlers.
+    private static func qaCardDrag(_ argument: String) -> Codable {
+        // `<x,y>:<x,y>...` for the gesture, optionally `|<spaceId>` to drop it on that desktop.
+        let halves = argument.split(separator: "|")
+        let points = halves[0].split(separator: ":").map { $0.split(separator: ",").compactMap { Double($0) } }
+        let landing = halves.count == 2 ? UInt64(halves[1]) : nil
+        guard let first = points.first, first.count == 2, points.allSatisfy({ $0.count == 2 }) else { return error }
+        let start = CGPoint(x: first[0], y: first[1])
+        CursorEvents.armGesture(at: start)
+        guard let card = TilesView.cardFrameForQa(at: start) else { return error }
+        var steps = [QaCardDragStep(pointer: start, card: card, dragging: TilesView.isWindowDragActive,
+            cardTops: TilesView.columnCardTopsForQa)]
+        for point in points.dropFirst() {
+            let location = CGPoint(x: point[0], y: point[1])
+            CursorEvents.dragCard(to: location)
+            steps.append(QaCardDragStep(pointer: location, card: TilesView.cardFrameForQa(at: start) ?? .zero,
+                dragging: TilesView.isWindowDragActive, cardTops: TilesView.columnCardTopsForQa))
+        }
+        let rest = TilesView.settleWindowDrag(landingSpaceId: landing)
+        CursorEvents.resetWindowDragState()
+        // Put the panel back: the probe never asks yabai to move the window.
+        TilesView.updateItemsAndLayout(nil)
+        return QaCardDrag(steps: steps, afterDrop: rest)
+    }
+
+    private struct QaCardDrop: Codable {
+        var wid: CGWindowID?
+        var fromSpaceId: UInt64?
+        var toSpaceId: UInt64?
+        /// Whether the release was a move at all; when it is, yabai is asked to move the window.
+        var moved: Bool
+    }
+
+    /// Presses a card and releases it elsewhere (`--qa-card-drop=<x,y>:<x,y>`), through the same handlers a mouse
+    /// release uses, including the decision of which desktop the release is on.
+    private static func qaCardDrop(_ argument: String) -> Codable {
+        let points = argument.split(separator: ":").map { $0.split(separator: ",").compactMap { Double($0) } }
+        guard points.count == 2, points[0].count == 2, points[1].count == 2 else { return error }
+        let press = CGPoint(x: points[0][0], y: points[0][1])
+        let release = CGPoint(x: points[1][0], y: points[1][1])
+        CursorEvents.armGesture(at: press)
+        CursorEvents.dragCard(to: release)
+        let wid = TilesView.draggedWindowIdForQa
+        let fromSpaceId = TilesView.spaceId(inColumnBandAt: press)
+        let toSpaceId = TilesView.spaceId(inColumnBandAt: release)
+        let moved = CursorEvents.dropCard(at: release, dragDistance: DragAndDropResolver.windowDragThreshold)
+        CursorEvents.resetWindowDragState()
+        return QaCardDrop(wid: wid, fromSpaceId: fromSpaceId, toSpaceId: toSpaceId, moved: moved)
     }
 
     private struct QaControlClick: Codable {
@@ -806,7 +878,8 @@ class CliClient {
                 || args[1] == "--qa-show" || args[1] == "--qa-hide"
                 || args[1].hasPrefix("--qa-yabai-move=") || args[1].hasPrefix("--qa-space-reorder=")
                 || args[1].hasPrefix("--qa-title-reorder=") || args[1].hasPrefix("--qa-control-click=")
-                || args[1].hasPrefix("--qa-space-drag=") {
+                || args[1].hasPrefix("--qa-space-drag=") || args[1].hasPrefix("--qa-card-drag=")
+                || args[1].hasPrefix("--qa-card-drop=") {
                 return args[1]
             }
             #endif

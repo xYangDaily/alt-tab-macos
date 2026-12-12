@@ -194,6 +194,38 @@ final class DragAndDropResolverTests: XCTestCase {
         XCTAssertNil(DragAndDropResolver.nearestColumn(to: 10, among: []))
     }
 
+    /// A desktop is a column: a point anywhere across its band — its top edge, its cards, the blank strip below them —
+    /// is that desktop, which is what lets a card be dropped on empty space instead of only on a card.
+    func testColumnBandAnswersTheWholeDesktop() {
+        let columns = [CGRect(x: 0, y: 31, width: 100, height: 300),
+                       CGRect(x: 101, y: 31, width: 100, height: 300)]
+        XCTAssertEqual(DragAndDropResolver.columnUnder(x: 0, columns: columns), 0)
+        XCTAssertEqual(DragAndDropResolver.columnUnder(x: 50, columns: columns), 0)
+        XCTAssertEqual(DragAndDropResolver.columnUnder(x: 150, columns: columns), 1)
+        XCTAssertEqual(DragAndDropResolver.columnUnder(x: 200, columns: columns), 1)
+    }
+
+    /// The one-point gap between two columns still answers one of them, and nothing outside the columns does — the
+    /// control that adds a desktop sits past the last column and must not swallow a drop.
+    func testColumnBandFallsBackToTheNearerColumnInsideTheGrid() {
+        let columns = [CGRect(x: 0, y: 31, width: 100, height: 300),
+                       CGRect(x: 101, y: 31, width: 100, height: 300)]
+        XCTAssertEqual(DragAndDropResolver.columnUnder(x: 100.5, columns: columns), 0)
+        XCTAssertNil(DragAndDropResolver.columnUnder(x: -10, columns: columns))
+        XCTAssertNil(DragAndDropResolver.columnUnder(x: 260, columns: columns))
+        XCTAssertNil(DragAndDropResolver.columnUnder(x: 40, columns: []))
+    }
+
+    /// The slot a dragged card opens is the row after however many cards sit above it, so a card dragged past the
+    /// bottom of a column opens the slot after its last one instead of one between the two bottom cards.
+    func testDraggedCardInsertsAfterTheCardsAboveIt() {
+        let centers = [CGFloat(40), 95, 150]
+        XCTAssertEqual(DragAndDropResolver.insertionIndex(for: centers, draggedCenter: 10), 0)
+        XCTAssertEqual(DragAndDropResolver.insertionIndex(for: centers, draggedCenter: 100), 2)
+        XCTAssertEqual(DragAndDropResolver.insertionIndex(for: centers, draggedCenter: 400), 3)
+        XCTAssertEqual(DragAndDropResolver.insertionIndex(for: [], draggedCenter: 100), 0)
+    }
+
     func testUseCaseAutoSelectTimerSurvivesJitterButRearmsOnMove() {
         // dragging always runs the timer (no preference gate, unlike hover); jitter keeps it, a real move re-arms
         XCTAssertEqual(DragAndDropResolver.dragOver(hasTarget: true, pastDeadzone: true, targetChanged: false, movedBeyondResetRadius: false), .track(restartTimer: false))

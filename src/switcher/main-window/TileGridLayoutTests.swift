@@ -503,6 +503,35 @@ final class TileGridLayoutTests: XCTestCase {
             isLeftToRight: false), [5, 95, 50])
     }
 
+    /// While a card is dragged onto another desktop, the column it came from closes the hole and the column it is over
+    /// opens a slot at the row it would be inserted at, so no card is ever covered for the length of the gesture.
+    func testDraggedCardMakesRoomInTheTargetColumn() {
+        let columns: [[CGRect]] = [
+            [CGRect(x: 0, y: 0, width: 40, height: 50), CGRect(x: 0, y: 55, width: 40, height: 50),
+             CGRect(x: 0, y: 110, width: 40, height: 50)],
+            [CGRect(x: 45, y: 0, width: 40, height: 50), CGRect(x: 45, y: 55, width: 40, height: 50)],
+        ]
+        // Out of the first column's top card, into the second at row 1: the two cards behind it move up, and the two
+        // from row 1 down make the slot.
+        XCTAssertEqual(TileGridLayout.cardShiftOffsets(columns, fromColumn: 0, fromRow: 0, toColumn: 1,
+            insertionRow: 1, pitch: 55), [[0, -55, -55], [0, 55]])
+        // Dropped past the target's last card nothing has to move over there, and the hole still has to close.
+        XCTAssertEqual(TileGridLayout.cardShiftOffsets(columns, fromColumn: 0, fromRow: 0, toColumn: 1,
+            insertionRow: 2, pitch: 55), [[0, -55, -55], [0, 0]])
+        // Out of the last row: nothing behind it to close.
+        XCTAssertEqual(TileGridLayout.cardShiftOffsets(columns, fromColumn: 0, fromRow: 2, toColumn: 1,
+            insertionRow: 0, pitch: 55), [[0, 0, 0], [55, 55]])
+    }
+
+    /// Nothing rearranges while the drag is still over its own desktop: the order inside a desktop is the switcher's
+    /// sort, so a slot opened there would promise a rearrangement the drop cannot keep.
+    func testDraggedCardLeavesItsOwnColumnAlone() {
+        let columns: [[CGRect]] = [[CGRect(x: 0, y: 0, width: 40, height: 50),
+                                    CGRect(x: 0, y: 55, width: 40, height: 50)]]
+        XCTAssertEqual(TileGridLayout.cardShiftOffsets(columns, fromColumn: 0, fromRow: 0, toColumn: 0,
+            insertionRow: 1, pitch: 55), [[0, 0]])
+    }
+
     /// Each desktop column uses its widest tile, centers narrower tiles, and mirrors desktop order in RTL.
     func testDesktopColumnsUseTheirWidestTileAndMirrorInRtl() {
         let columns = [[40, 80], [60]] as [[CGFloat]]
