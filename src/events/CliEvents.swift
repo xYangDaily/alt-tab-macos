@@ -543,17 +543,15 @@ class CliServer {
 
     private struct QaCardDrag: Codable {
         var steps: [QaCardDragStep]
-        /// Where the card came to rest: the column it was dropped into, or the slot it came from.
+        /// Where the card came to rest: the slot it came from, since nothing was moved.
         var afterDrop: CGPoint?
     }
 
     /// Drags a card with synthetic pointer positions (`--qa-card-drag=<x1,y1>:<x2,y2>:...`), reporting where the card
-    /// itself ended up at each step — the press and the drag are the production handlers.
+    /// itself ended up at each step — the press, the drag and the release are the production handlers. The release is
+    /// driven as "not a move", since the probe never asks yabai to move the window.
     private static func qaCardDrag(_ argument: String) -> Codable {
-        // `<x,y>:<x,y>...` for the gesture, optionally `|<spaceId>` to drop it on that desktop.
-        let halves = argument.split(separator: "|")
-        let points = halves[0].split(separator: ":").map { $0.split(separator: ",").compactMap { Double($0) } }
-        let landing = halves.count == 2 ? UInt64(halves[1]) : nil
+        let points = argument.split(separator: ":").map { $0.split(separator: ",").compactMap { Double($0) } }
         guard let first = points.first, first.count == 2, points.allSatisfy({ $0.count == 2 }) else { return error }
         let start = CGPoint(x: first[0], y: first[1])
         CursorEvents.armGesture(at: start)
@@ -566,11 +564,11 @@ class CliServer {
             steps.append(QaCardDragStep(pointer: location, card: TilesView.cardFrameForQa(at: start) ?? .zero,
                 dragging: TilesView.isWindowDragActive, cardTops: TilesView.columnCardTopsForQa))
         }
-        let rest = TilesView.settleWindowDrag(landingSpaceId: landing)
+        TilesView.settleWindowDrag(moved: false)
         CursorEvents.resetWindowDragState()
         // Put the panel back: the probe never asks yabai to move the window.
         TilesView.updateItemsAndLayout(nil)
-        return QaCardDrag(steps: steps, afterDrop: rest)
+        return QaCardDrag(steps: steps, afterDrop: TilesView.cardFrameForQa(at: start)?.origin)
     }
 
     private struct QaSwipe: Codable {

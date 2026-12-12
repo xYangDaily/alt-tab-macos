@@ -236,11 +236,14 @@ class CursorEvents {
     /// Creates a desktop for the dropped window. The desktop does not exist yet, so there is no column to settle into:
     /// the card stays under the pointer and the grid, once the new desktop is known, shows it in its new column.
     private static func moveToNewSpace(_ wid: CGWindowID, _ window: Window) -> Bool {
-        TilesView.settleWindowDrag(landingSpaceId: nil, holdingInPlace: true)
+        TilesView.settleWindowDrag(moved: true)
         YabaiBridge.createSpace(withWindow: wid) { created, message in
             if !created {
                 Logger.error { "could not move \(window.title) to a new Space: \(message)" }
-                DispatchQueue.main.async { App.refreshAfterSpaceChange() }
+                DispatchQueue.main.async {
+                    TilesView.cancelPendingSettle()
+                    App.refreshAfterSpaceChange()
+                }
                 return
             }
             // The topology and the window's membership both changed; this reads them back and repaints when it lands.
@@ -312,7 +315,7 @@ class CursorEvents {
         guard let source = mouseDownTarget as? TileView, let window = source.window_,
               window === mouseDownWindow, let wid = window.cgWindowId,
               dragDistance >= DragAndDropResolver.windowDragThreshold, !window.isFullscreen else {
-            TilesView.settleWindowDrag(landingSpaceId: nil)
+            TilesView.settleWindowDrag(moved: false)
             return false
         }
         if TilesView.isAddSpaceBand(at: location) { return moveToNewSpace(wid, window) }
@@ -320,17 +323,21 @@ class CursorEvents {
                   targetSpaceId: TilesView.spaceId(inColumnBandAt: location), dragDistance: dragDistance,
                   canMoveWindow: true),
               let destinationIndex = Spaces.idsAndIndexes.first(where: { $0.0 == destination })?.1 else {
-            TilesView.settleWindowDrag(landingSpaceId: nil)
+            TilesView.settleWindowDrag(moved: false)
             return false
         }
         // The card settles into the desktop it was dropped on, which is where the grid shows it once the move lands.
-        TilesView.settleWindowDrag(landingSpaceId: destination)
+        TilesView.settleWindowDrag(moved: true)
         // macOS keeps a tab group on one Space, so moving the drawn window carries its tabs along.
         YabaiBridge.moveWindow(wid, toSpaceIndex: destinationIndex) { moved, message in
             guard !moved else { return }
             Logger.error { "could not move window \(window.title) to Space \(destinationIndex): \(message)" }
-            // The columns made room for a move that did not happen; this puts every card back where it belongs.
-            DispatchQueue.main.async { App.refreshAfterSpaceChange() }
+            // The columns made room for a move that did not happen: the card slides home and a repaint puts every
+            // other card back where it belongs.
+            DispatchQueue.main.async {
+                TilesView.cancelPendingSettle()
+                App.refreshAfterSpaceChange()
+            }
         }
         return true
     }
@@ -357,7 +364,8 @@ class CursorEvents {
         mouseDownCloseSpaceId = nil
         mouseDownOverlayPoint = nil
         TilesView.endSpaceDrag()
-        TilesView.settleWindowDrag(landingSpaceId: nil)
+        // Safety net: a gesture cut short (the session ends mid-drag) puts the card back where it came from.
+        TilesView.settleWindowDrag(moved: false)
         TilesView.setWindowDropTarget(spaceId: nil)
         TilesView.setCloseButtonPressed(nil)
         TilesView.setAddSpacePressed(false)

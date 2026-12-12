@@ -68,6 +68,21 @@ class TilesView {
         var applied: [[CGFloat]]
     }
     private static var windowDrag: WindowDrag?
+    /// A card released over another desktop, waiting for a layout that reflects the move.
+    ///
+    /// The layout that follows the move has the last word on where a card belongs — the window order decides its row,
+    /// not the slot the drag opened — so the tile is animated from where it was released to the frame the layout gives
+    /// it. Animating to a guessed slot first is what made a dropped card settle into one row and then jump to another.
+    private struct PendingSettle {
+        let wid: CGWindowID
+        /// Where the pointer let go of the card.
+        let releasedAt: CGPoint
+        /// Where the card was before the drag, which is where a refused move puts it back.
+        let home: CGPoint
+        /// The desktop it came from: a layout still showing the card there has not seen the move yet.
+        let fromSpaceId: UInt64?
+    }
+    private static var pendingSettle: PendingSettle?
     static var thumbnailsWidth = CGFloat(0.0)
     static var thumbnailsHeight = CGFloat(0.0)
     static var layoutCache = LayoutCache()
@@ -114,6 +129,8 @@ class TilesView {
         Windows.updateSearchQuery("")
         TilesPanel.shared.resetFrozenPosition()
         searchMode = .off
+        // A drop the layout never got to confirm would otherwise animate a card from a stale point on the next summon.
+        pendingSettle = nil
         takeTheCaretFromTheField()
     }
 
@@ -660,6 +677,7 @@ class TilesView {
             let frame = CGRect(origin: plan.layout.origins[cellIndex], size: CGSize(width: plan.widths[cellIndex], height: plan.metrics.tileHeight))
             view.updateRecycledCellWithNewContent(window, windowIndex, frame, plan.thumbnailSizes[cellIndex],
                 iconPlaceholder: plan.sources[plan.cellSourceIndexes[cellIndex]].isIcon, spaceId: plan.cellSpaceIds[cellIndex])
+            holdPendingSettle(for: window, column: plan.cellSpaceIds[cellIndex], view: view, at: frame.origin)
             tiles.append((windowIndex, view))
         }
         for view in recycledViews.dropFirst(plan.cellSourceIndexes.count) {
@@ -672,8 +690,33 @@ class TilesView {
         return (tiles, false)
     }
 
+    /// Keeps a card that was dropped on another desktop where it was released until a layout shows the move, then
+    /// animates it into the frame that layout gives it. A layout still showing it on the desktop it came from has not
+    /// seen the move yet — laying the tile out there would snap it back before it leaves.
+    private static func holdPendingSettle(for window: Window, column spaceId: UInt64?, view: TileView, at origin: CGPoint) {
+        guard let pending = pendingSettle, pending.wid == window.cgWindowId else { return }
+        view.setFrameOrigin(pending.releasedAt)
+        guard spaceId != pending.fromSpaceId else { return }
+        pendingSettle = nil
+        animate(view, to: origin)
+    }
+
+    /// A move that did not happen: the hand-off is dropped and the card slides back to where it came from, so the
+    /// release still ends in one movement rather than a snap.
+    static func cancelPendingSettle() {
+        guard let pending = pendingSettle else { return }
+        pendingSettle = nil
+        for view in recycledViews where view.window_?.cgWindowId == pending.wid {
+            animate(view, to: pending.home)
+        }
+    }
+
     private static func layoutTileViews(_ plan: TileGridLayout.Plan, _ items: GridItems) -> Bool {
         let filled = fillTiles(plan, items)
+        // A layout that does not contain the card at all means it is gone.
+        if let pending = pendingSettle, !filled.tiles.contains(where: { $0.view.window_?.cgWindowId == pending.wid }) {
+            pendingSettle = nil
+        }
         guard !filled.aborted, filled.tiles.count == plan.cellSourceIndexes.count else { return false }
         let tiles = filled.tiles
         let layout = plan.layout
@@ -1047,41 +1090,33 @@ class TilesView {
         }
     }
 
-    /// Puts the card down. Dropped on another desktop it animates into that column, which is where the grid will show it
-    /// once the move lands; dropped anywhere else it goes back to the slot it came from. Until then it stays under the
-    /// pointer, so a refused move (yabai says why in the log) is followed by the layout putting it back.
-    /// `holdingInPlace` is for a drop that has no slot to aim at yet — a desktop that is about to be created: the card
-    /// stays where it was released, and the columns keep the room they made, until the layout that follows decides.
+    /// Puts the card down. Dropped anywhere else it goes back to the slot it came from, and the columns that made room
+    /// take their cards back.
+    ///
+    /// `moved` is whether a move to another desktop is under way. When it is, the card stays exactly where it was
+    /// released — on top, with the room the columns made — and the next layout animates it from there to where it
+    /// actually belongs. Guessing a slot here instead is what made a dropped card settle into one row and then jump to
+    /// another: the window order, not the pointer, decides the row.
     @discardableResult
-    static func settleWindowDrag(landingSpaceId: UInt64?, holdingInPlace: Bool = false) -> CGPoint? {
+    static func settleWindowDrag(moved: Bool) -> CGPoint? {
         guard let drag = windowDrag else { return nil }
         windowDrag = nil
-        guard !holdingInPlace else { return nil }
-        let landing = landingSpaceId.flatMap { _ in landingOrigin(drag) }
-        if landing == nil {
-            // Not a move: the columns that made room have to take their cards back before the card goes home.
-            let offsets = drag.applied
-            for column in offsets.indices {
-                for row in offsets[column].indices where abs(offsets[column][row]) > 0.5 {
-                    animate(drag.cards[column][row], toY: drag.frames[column][row].minY)
-                }
+        guard !moved else {
+            if let wid = drag.view.window_?.cgWindowId {
+                pendingSettle = PendingSettle(wid: wid, releasedAt: drag.view.frame.origin,
+                    home: drag.frame.origin, fromSpaceId: drag.view.spaceId)
             }
-        }
-        animate(drag.view, to: landing ?? drag.frame.origin)
-        return landing ?? drag.frame.origin
-    }
-
-    /// The slot the drag opened in its target column: the row it was dropped on, or the row after the column's last
-    /// card when it was dropped past the end.
-    private static func landingOrigin(_ drag: WindowDrag) -> CGPoint? {
-        guard drag.targetColumn != drag.sourceColumn, columnFrames.indices.contains(drag.targetColumn) else {
             return nil
         }
-        let column = columnFrames[drag.targetColumn]
-        let rows = drag.frames[drag.targetColumn]
-        let y = rows.indices.contains(drag.insertionRow) ? rows[drag.insertionRow].minY
-            : (rows.last.map { $0.minY + drag.pitch } ?? column.minY)
-        return CGPoint(x: (column.midX - drag.frame.width / 2).rounded(), y: y)
+        // Not a move: the columns that made room take their cards back, and the card goes home.
+        let offsets = drag.applied
+        for column in offsets.indices {
+            for row in offsets[column].indices where abs(offsets[column][row]) > 0.5 {
+                animate(drag.cards[column][row], toY: drag.frames[column][row].minY)
+            }
+        }
+        animate(drag.view, to: drag.frame.origin)
+        return drag.frame.origin
     }
 
     private static func animate(_ view: NSView, to origin: CGPoint, duration: TimeInterval = 0.2) {
