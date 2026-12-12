@@ -141,6 +141,37 @@ final class DragAndDropResolverTests: XCTestCase {
             dragDistance: DragAndDropResolver.windowDragThreshold, canMoveWindow: true))
     }
 
+    // MARK: - G. Moving a whole Space by its title bar
+
+    /// A deliberate sideways drag from one title bar to another desktop's column is a reorder, and it names both ends
+    /// so the caller can resolve each Space to the number yabai expects.
+    func testTitleBarDragPastThresholdOnAnotherColumnIsAReorder() {
+        let move = DragAndDropResolver.spaceReorder(fromSpaceId: 7, toSpaceId: 9,
+            dragDistance: DragAndDropResolver.windowDragThreshold)
+        XCTAssertEqual(move?.from, 7)
+        XCTAssertEqual(move?.to, 9)
+    }
+
+    /// Releasing on the grabbed column is a click on the handle, not a move: nothing must be reordered.
+    func testTitleBarDragBackOnItsOwnColumnDoesNotReorder() {
+        XCTAssertNil(DragAndDropResolver.spaceReorder(fromSpaceId: 7, toSpaceId: 7,
+            dragDistance: DragAndDropResolver.windowDragThreshold))
+    }
+
+    /// Below the threshold the press is still a click on the title bar; above it the desktop moves.
+    func testTitleBarDragBelowThresholdDoesNotReorder() {
+        XCTAssertNil(DragAndDropResolver.spaceReorder(fromSpaceId: 7, toSpaceId: 9,
+            dragDistance: DragAndDropResolver.windowDragThreshold - 1))
+    }
+
+    /// Without a column at either end — released in the padding between columns — there is nowhere to put the desktop.
+    func testTitleBarDragNeedsAColumnAtBothEnds() {
+        XCTAssertNil(DragAndDropResolver.spaceReorder(fromSpaceId: nil, toSpaceId: 9,
+            dragDistance: DragAndDropResolver.windowDragThreshold))
+        XCTAssertNil(DragAndDropResolver.spaceReorder(fromSpaceId: 7, toSpaceId: nil,
+            dragDistance: DragAndDropResolver.windowDragThreshold))
+    }
+
     func testUseCaseAutoSelectTimerSurvivesJitterButRearmsOnMove() {
         // dragging always runs the timer (no preference gate, unlike hover); jitter keeps it, a real move re-arms
         XCTAssertEqual(DragAndDropResolver.dragOver(hasTarget: true, pastDeadzone: true, targetChanged: false, movedBeyondResetRadius: false), .track(restartTimer: false))

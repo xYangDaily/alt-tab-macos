@@ -71,6 +71,12 @@ class CliServer {
         if rawValue.hasPrefix("--qa-yabai-move=") {
             return qaYabaiMove(String(rawValue.dropFirst("--qa-yabai-move=".count)))
         }
+        if rawValue.hasPrefix("--qa-space-reorder=") {
+            return qaSpaceReorder(String(rawValue.dropFirst("--qa-space-reorder=".count)))
+        }
+        if rawValue.hasPrefix("--qa-title-reorder=") {
+            return qaTitleReorder(String(rawValue.dropFirst("--qa-title-reorder=".count)))
+        }
         #endif
         var output: Codable = ""
         DispatchQueue.main.sync {
@@ -115,6 +121,16 @@ class CliServer {
         }
         if rawValue == "--qa-slots" {
             return spaceSlots()
+        }
+        // Shows and dismisses the grid without a keyboard shortcut: the layout that matters for cross-Space work only
+        // exists while the panel is up, so a check of it needs a way to raise the panel it is not driving.
+        if rawValue == "--qa-show" {
+            App.showUiOrCycleSelection(0, true)
+            return noOutput
+        }
+        if rawValue == "--qa-hide" {
+            App.hideUi()
+            return noOutput
         }
         if let reply = QaLifecycle.command(rawValue) { return reply }
         if rawValue.hasPrefix("--qa-defer-repaints=") {
@@ -405,6 +421,12 @@ class CliServer {
         var blankZones: [QaSpaceSlot]
         /// What a drop in the middle of each blank zone would target. It must match that zone's own `spaceId`.
         var blankZoneTargets: [UInt64?]
+        /// The block above each column, and the column a press in its middle resolves to. The two must agree, or the
+        /// handle is drawn where it cannot be grabbed.
+        var titleBars: [QaSpaceSlot]
+        var titleBarColumns: [Int?]
+        /// What each bar reads: the desktop's yabai label when it has one, else its number.
+        var titleBarNames: [String]
     }
 
     /// Where the empty-desktop slots and the blank column areas were laid out, so a test can confirm both are shown
@@ -416,7 +438,58 @@ class CliServer {
             // The Space each blank zone resolves to, i.e. where a card dropped in the middle of it would land.
             blankZoneTargets: TilesView.blankZoneFramesForQa.map {
                 TilesView.spaceId(at: CGPoint(x: $0.frame.midX, y: $0.frame.midY))
-            })
+            },
+            titleBars: TilesView.titleBarFramesForQa.map { QaSpaceSlot(spaceId: $0.spaceId, frame: $0.frame) },
+            titleBarColumns: TilesView.titleBarFramesForQa.map {
+                TilesView.titleBarColumn(at: CGPoint(x: $0.frame.midX, y: $0.frame.midY))
+            },
+            titleBarNames: TilesView.titleBarNamesForQa)
+    }
+
+    private struct QaSpaceReorder: Codable {
+        var from: Int
+        var to: Int
+        var moved: Bool
+        var output: String
+    }
+
+    /// Drives the same call a title-bar drag makes, so the yabai round trip can be checked without a drag.
+    private static func qaSpaceReorder(_ argument: String) -> Codable {
+        let parts = argument.split(separator: ":")
+        guard parts.count == 2, let from = Int(parts[0]), let to = Int(parts[1]) else { return error }
+        let done = DispatchSemaphore(value: 0)
+        var moved = false
+        var output = ""
+        YabaiBridge.reorderSpace(fromIndex: from, toIndex: to) { succeeded, message in
+            moved = succeeded
+            output = message
+            done.signal()
+        }
+        _ = done.wait(timeout: .now() + 5)
+        return QaSpaceReorder(from: from, to: to, moved: moved, output: output)
+    }
+
+    private struct QaTitleReorder: Codable {
+        var fromColumn: Int
+        var targetColumn: Int?
+        var targetSpaceId: UInt64?
+        /// Whether the release was a reorder at all; when it is, the desktop order in yabai is what changes.
+        var handled: Bool
+    }
+
+    /// Runs the release half of a title-bar drag at a point of the grid (`--qa-title-reorder=<column>:<x>,<y>`). The
+    /// column hit test, the Spaces each column belongs to and the yabai index of each are the production path; only
+    /// the pointer events are synthetic, which is what a headless check cannot produce.
+    private static func qaTitleReorder(_ argument: String) -> Codable {
+        let parts = argument.split(separator: ":")
+        let coordinates = parts.count == 2 ? parts[1].split(separator: ",").compactMap { Double($0) } : []
+        guard parts.count == 2, let fromColumn = Int(parts[0]), coordinates.count == 2 else { return error }
+        let location = CGPoint(x: coordinates[0], y: coordinates[1])
+        let targetColumn = TilesView.column(at: location)
+        return QaTitleReorder(fromColumn: fromColumn, targetColumn: targetColumn,
+            targetSpaceId: targetColumn.flatMap { TilesView.spaceId(inColumn: $0) },
+            handled: CursorEvents.reorderSpaceByTitleBar(fromColumn: fromColumn, at: location,
+                dragDistance: DragAndDropResolver.windowDragThreshold))
     }
 
     private struct QaYabaiMove: Codable {
@@ -654,7 +727,9 @@ class CliClient {
             }
             #if DEBUG
             if args[1] == "--qa-state" || args[1] == "--qa-slots" || args[1] == "--qa-telemetry" || args[1].hasPrefix("--qa-mark=")
-                || args[1].hasPrefix("--qa-yabai-move=") {
+                || args[1] == "--qa-show" || args[1] == "--qa-hide"
+                || args[1].hasPrefix("--qa-yabai-move=") || args[1].hasPrefix("--qa-space-reorder=")
+                || args[1].hasPrefix("--qa-title-reorder=") {
                 return args[1]
             }
             #endif

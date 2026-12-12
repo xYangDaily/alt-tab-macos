@@ -38,6 +38,13 @@ the global mouse tap must yield the drop's mouse-up (`passesThroughMouseUp`), an
   different Space, and a fullscreen window is left alone. A refused move logs yabai's own message and leaves the window
   where it is — it refuses windows it holds no accessibility reference for ("could not locate the window to act on!"),
   and says so when its daemon or scripting addition is missing.
+- **A title bar drags its whole Space.** The block above each column is the only handle a Space has: the column under
+  it is the drop area for cards, so the two cannot share a hit test. Dragging the block sideways and releasing it on
+  another column asks yabai to put that desktop where the pointer let go (`yabai -m space <from> --move <to>`, the
+  1-based Mission Control numbering `Spaces.idsAndIndexes` also reports). Reordering desktops has no public API, so
+  unlike a window move this one is executed by yabai's scripting addition inside Dock; when that addition is not
+  loaded, the refusal is logged with yabai's own message and the desktop order is left alone. Releasing on the
+  grabbed column, or travelling less than 6 points, is a click on the handle and moves nothing.
 - **A drop opens files with the tile's app**, so it needs a target tile, that tile's window, the app's
   bundle URL, and at least one URL; a non-URL drag (text/image) or any missing piece is rejected (the drag
   snaps back).
@@ -81,3 +88,10 @@ Mirrors `DragAndDropResolverTests.swift` 1:1.
 - **testWindowDragBelowThresholdStaysAClick** — a shorter gesture keeps its click meaning.
 - **testWindowDragWithinTheSameSpaceDoesNotMove** — dropping inside the tile's own Space is not a move.
 - **testWindowDragNeedsAMovableWindowAndBothSpaces** — a fullscreen window, or a missing source/target Space, rejects it.
+
+### G. Moving a whole Space by its title bar
+- **testTitleBarDragPastThresholdOnAnotherColumnIsAReorder** — a drag from one title bar to another column names both
+  Spaces.
+- **testTitleBarDragBackOnItsOwnColumnDoesNotReorder** — releasing on the grabbed column is a click, not a move.
+- **testTitleBarDragBelowThresholdDoesNotReorder** — a shorter gesture stays a click on the handle.
+- **testTitleBarDragNeedsAColumnAtBothEnds** — a release between columns (no target column) is not a reorder.

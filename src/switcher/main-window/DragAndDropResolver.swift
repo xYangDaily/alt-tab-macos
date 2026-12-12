@@ -65,4 +65,14 @@ enum DragAndDropResolver {
               let sourceSpaceId, let targetSpaceId, sourceSpaceId != targetSpaceId else { return nil }
         return targetSpaceId
     }
+
+    /// The desktop pair a title-bar drag moves: the grabbed Space, and the one whose column it was released on. `nil`
+    /// means "not a reorder" — the press did not grab a bar, the pointer never travelled, or it came back to the same
+    /// column, which is a click on the handle rather than a move.
+    static func spaceReorder(fromSpaceId: UInt64?, toSpaceId: UInt64?,
+                             dragDistance: CGFloat) -> (from: UInt64, to: UInt64)? {
+        guard dragDistance >= windowDragThreshold, let fromSpaceId, let toSpaceId,
+              fromSpaceId != toSpaceId else { return nil }
+        return (fromSpaceId, toSpaceId)
+    }
 }

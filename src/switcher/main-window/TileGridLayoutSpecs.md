@@ -132,7 +132,11 @@ Coverage spans the grid, tile presentation and the actual AppKit panel.
   under any point of a column; `blankColumnFrames` reports the strip below a column's last card, which is the same
   Space and is marked so the user knows a card can be dropped there too. `dropStripHeight` reserves that strip under
   every column, so even the desktop with the most windows keeps a flat area — without it that desktop's column would
-  end at its last card and the only drop target would be another card.
+  end at its last card and the only drop target would be another card. `titleBarHeight` reserves a block above every
+  column (`titleBarFrames`), which is where the desktop is named and grabbed: a Space has no handle of its own, and the
+  cards below it are windows, so a title bar is the only place a "move this desktop" gesture can start. The block
+  belongs to the column's Space for every other purpose too — a card released on it moves to that desktop — so the two
+  areas resolve to the same Space and only the gesture that starts on the block is told apart.
 - **testDesktopColumnsGroupAndRepeatWindows** — source indexes repeat across ordered desktop columns and
   produce vertically stacked cells with horizontal navigation rows; an empty column adds no cells.
 - **testDesktopColumnsUseTheirWidestTileAndMirrorInRtl** — each column uses its widest tile, centers narrower
@@ -144,3 +148,9 @@ Coverage spans the grid, tile presentation and the actual AppKit panel.
   its last card in `blankColumnFrames`; a column with no card reports nothing, since its whole area is the slot.
 - **testEveryColumnKeepsTheReservedDropStrip** — with `dropStripHeight` reserved, the tallest column still reports a
   strip of exactly that height in `blankColumnFrames`, so no desktop is left without a flat drop area.
+- **testTitleBarIsReservedAboveEveryColumn** — with `titleBarHeight` reserved, one title-bar frame is reported per
+  column, level with the top of the grid and as wide as its column, and the cards start below it.
+- **testTitleBarIsReservedAboveAnEmptyColumn** — a desktop with no window gets a handle too, so the empty column can
+  still be moved out of the way.
+- **testBlankStripStartsUnderTheLastCardBelowTheTitleBar** — the blank part of a column is measured from the column's
+  own top edge, so reserving the title bar does not make the strip start over the last card.

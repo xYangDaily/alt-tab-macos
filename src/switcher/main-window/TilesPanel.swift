@@ -177,6 +177,7 @@ class TilesPanel: NSPanel, SwitcherAuxiliarySurface {
             TilesView.scrollView.flashScrollers()
         }
         SearchDiscoveryHint.shared.switcherShown()
+        TilesView.refreshSpaceLabels()
     }
 
     static func maxThumbnailsWidth(_ screen: NSScreen = NSScreen.preferred) -> CGFloat {

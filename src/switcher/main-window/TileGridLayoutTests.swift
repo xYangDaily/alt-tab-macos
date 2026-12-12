@@ -382,6 +382,63 @@ final class TileGridLayoutTests: XCTestCase {
         ])
     }
 
+    /// The block that names and moves each desktop sits above its column, one per column, and pushes the cards down by
+    /// its height so the two never overlap: the column under it is the drop area for cards.
+    func testTitleBarIsReservedAboveEveryColumn() {
+        let sources = (0..<3).map { _ in TileGridLayout.Source(size: CGSize(width: 40, height: 50), isIcon: false) }
+        var metrics = TileGridLayout.Metrics(thumbnailLimit: CGSize(width: 100, height: 100), minTileWidth: 40,
+            fixedContentWidth: 40, horizontalInsets: 0, tileHeight: 50, widthMax: 200, padding: 5, isLeftToRight: true)
+        metrics.emptyColumnWidth = 40
+        metrics.titleBarHeight = 30
+        let columns = [
+            TileGridLayout.Column(spaceId: 10, sourceIndexes: [0, 1]),
+            TileGridLayout.Column(spaceId: 15, sourceIndexes: []),
+            TileGridLayout.Column(spaceId: 20, sourceIndexes: [2]),
+        ]
+        let plan = TileGridLayout.Plan(sources, metrics, columns: columns)
+        XCTAssertEqual(plan.titleBarFrames, [
+            CGRect(x: 5, y: 5, width: 40, height: 30),
+            CGRect(x: 50, y: 5, width: 40, height: 30),
+            CGRect(x: 95, y: 5, width: 40, height: 30),
+        ])
+        XCTAssertEqual(plan.layout.origins.first, CGPoint(x: 5, y: 35))
+        XCTAssertEqual(plan.layout.columnFrames.map(\.minY), [35, 35, 35])
+    }
+
+    /// A desktop with no window gets a handle too, otherwise the empty column would be the one column that cannot be
+    /// moved out of the way.
+    func testTitleBarIsReservedAboveAnEmptyColumn() {
+        let sources = [TileGridLayout.Source(size: CGSize(width: 40, height: 50), isIcon: false)]
+        var metrics = TileGridLayout.Metrics(thumbnailLimit: CGSize(width: 100, height: 100), minTileWidth: 40,
+            fixedContentWidth: 40, horizontalInsets: 0, tileHeight: 50, widthMax: 200, padding: 5, isLeftToRight: true)
+        metrics.emptyColumnWidth = 40
+        metrics.titleBarHeight = 30
+        let columns = [
+            TileGridLayout.Column(spaceId: 10, sourceIndexes: [0]),
+            TileGridLayout.Column(spaceId: 15, sourceIndexes: []),
+        ]
+        let plan = TileGridLayout.Plan(sources, metrics, columns: columns)
+        XCTAssertEqual(plan.titleBarFrames.map(\.width), [40, 40])
+        XCTAssertEqual(plan.titleBarFrames.map(\.minX), [5, 50])
+    }
+
+    /// The blank part of a column is measured from the column's own top edge, so reserving the title bar above it does
+    /// not make the strip start above the last card.
+    func testBlankStripStartsUnderTheLastCardBelowTheTitleBar() {
+        let sources = (0..<2).map { _ in TileGridLayout.Source(size: CGSize(width: 40, height: 50), isIcon: false) }
+        var metrics = TileGridLayout.Metrics(thumbnailLimit: CGSize(width: 100, height: 100), minTileWidth: 40,
+            fixedContentWidth: 40, horizontalInsets: 0, tileHeight: 50, widthMax: 200, padding: 5, isLeftToRight: true)
+        metrics.titleBarHeight = 30
+        let columns = [
+            TileGridLayout.Column(spaceId: 10, sourceIndexes: [0, 1]),
+            TileGridLayout.Column(spaceId: 20, sourceIndexes: [0]),
+        ]
+        let plan = TileGridLayout.Plan(sources, metrics, columns: columns)
+        // Title bar 5..35, then cards 50 tall with 5 between: the short column's card ends at 85, and the strip
+        // covers 85..140. Measuring from the top of the document would put it at 55, over the card itself.
+        XCTAssertEqual(plan.blankColumnFrames, [nil, CGRect(x: 50, y: 85, width: 40, height: 55)])
+    }
+
     /// Each desktop column uses its widest tile, centers narrower tiles, and mirrors desktop order in RTL.
     func testDesktopColumnsUseTheirWidestTileAndMirrorInRtl() {
         let columns = [[40, 80], [60]] as [[CGFloat]]

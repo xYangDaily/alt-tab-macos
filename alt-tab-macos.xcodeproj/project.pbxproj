@@ -71,6 +71,7 @@
 		5C5A1100000000000000F002 /* WindowElementAcquisition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C5A1100000000000000F001 /* WindowElementAcquisition.swift */; };
 		5EA8E110000000000000DA02 /* DragAndDropResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EA8E110000000000000DA01 /* DragAndDropResolver.swift */; };
 		5E0A0005000000000000DA1E /* SpaceSlotView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E0A0005000000000000DA0E /* SpaceSlotView.swift */; };
+		5E0A0006000000000000DA2E /* SpaceTitleBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E0A0006000000000000DA1E /* SpaceTitleBar.swift */; };
 		60106010000000000000DA02 /* HoverMovement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60106010000000000000DA01 /* HoverMovement.swift */; };
 		5EA8E110000000000000DA03 /* DragAndDropResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EA8E110000000000000DA01 /* DragAndDropResolver.swift */; };
 		60106010000000000000DA03 /* HoverMovement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60106010000000000000DA01 /* HoverMovement.swift */; };
@@ -579,6 +580,7 @@
 		5C5A1100000000000000F001 /* WindowElementAcquisition.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WindowElementAcquisition.swift; sourceTree = "<group>"; };
 		5EA8E110000000000000DA01 /* DragAndDropResolver.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DragAndDropResolver.swift; sourceTree = "<group>"; };
 		5E0A0005000000000000DA0E /* SpaceSlotView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SpaceSlotView.swift; sourceTree = "<group>"; };
+		5E0A0006000000000000DA1E /* SpaceTitleBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpaceTitleBar.swift; sourceTree = "<group>"; };
 		60106010000000000000DA01 /* HoverMovement.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HoverMovement.swift; sourceTree = "<group>"; };
 		5EA8E110000000000000DA11 /* DragAndDropResolverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DragAndDropResolverTests.swift; sourceTree = "<group>"; };
 		60106010000000000000DA11 /* HoverMovementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoverMovementTests.swift; sourceTree = "<group>"; };
@@ -1784,6 +1786,7 @@
 				D04BAFC2A1B2C3D4E5F60003 /* TileUnderLayer.swift */,
 				5EA8E110000000000000DA01 /* DragAndDropResolver.swift */,
 				5E0A0005000000000000DA0E /* SpaceSlotView.swift */,
+				5E0A0006000000000000DA1E /* SpaceTitleBar.swift */,
 				5EA8E110000000000000DA11 /* DragAndDropResolverTests.swift */,
 			);
 			path = "main-window";
@@ -2538,6 +2541,7 @@
 				D04BA11E56383D082D7BE5A5 /* TilesView.swift in Sources */,
 				5EA8E110000000000000DA02 /* DragAndDropResolver.swift in Sources */,
 				5E0A0005000000000000DA1E /* SpaceSlotView.swift in Sources */,
+				5E0A0006000000000000DA2E /* SpaceTitleBar.swift in Sources */,
 				60106010000000000000DA02 /* HoverMovement.swift in Sources */,
 				D04BAFC1A1B2C3D4E5F60002 /* TileOverView.swift in Sources */,
 				D04BAFC3A1B2C3D4E5F60004 /* TileUnderLayer.swift in Sources */,

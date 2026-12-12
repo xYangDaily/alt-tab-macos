@@ -32,6 +32,8 @@ enum TileGridLayout {
         var emptyColumnWidth: CGFloat = 0
         /// Room reserved under every column, so even the tallest desktop keeps a flat strip a card can be dropped on.
         var dropStripHeight: CGFloat = 0
+        /// Room reserved above every column for its `SpaceTitleBar`, the handle that moves the desktop.
+        var titleBarHeight: CGFloat = 0
     }
 
     struct Plan {
@@ -52,6 +54,10 @@ enum TileGridLayout {
         /// at all, which is already marked by its own slot. This blank strip belongs to the same Space: a card dropped
         /// anywhere in the column's outline lands on that desktop, not only on a card.
         let blankColumnFrames: [CGRect?]
+        /// The block above each column that names the desktop and moves it, aligned with `columnSpaceIds`. Apart from
+        /// `columnFrames`, it is the only place a Space can be grabbed: the column underneath is the drop area for
+        /// cards, so the two cannot share a hit test.
+        let titleBarFrames: [CGRect]
 
         init(_ sources: [Source], _ metrics: Metrics, columns: [Column]? = nil) {
             self.sources = sources
@@ -76,7 +82,7 @@ enum TileGridLayout {
                 emptyColumns = rendered.map { $0.cellWidths.isEmpty }
                 grid = computeColumns(rendered.map(\.cellWidths), widths: rendered.map(\.width),
                     tileHeight: metrics.tileHeight, padding: metrics.padding, isLeftToRight: metrics.isLeftToRight,
-                    bottomInset: metrics.dropStripHeight)
+                    bottomInset: metrics.dropStripHeight, topInset: metrics.titleBarHeight)
                 blankColumnFrames = TileGridLayout.blankColumnFrames(rendered, columnFrames: grid.columnFrames,
                     tileHeight: metrics.tileHeight, padding: metrics.padding)
             } else {
@@ -101,6 +107,9 @@ enum TileGridLayout {
                 }
             }
             layout = grid
+            titleBarFrames = columns == nil ? [] : grid.columnFrames.map {
+                CGRect(x: $0.minX, y: $0.minY - metrics.titleBarHeight, width: $0.width, height: metrics.titleBarHeight)
+            }
         }
 
         func matches(_ sources: [Source], _ metrics: Metrics, columns: [Column]? = nil) -> Bool {
@@ -256,8 +265,9 @@ enum TileGridLayout {
         zip(columns, columnFrames).map { column, frame in
             let rows = column.cellWidths.count
             guard rows > 0 else { return nil }
-            // Starts at the last card's bottom edge, so the strip covers the inter-cell gap too.
-            let top = padding + CGFloat(rows - 1) * (tileHeight + padding) + tileHeight
+            // Starts at the last card's bottom edge, so the strip covers the inter-cell gap too. Measured from the
+            // frame's own top edge, which is where the first row starts whatever is reserved above it.
+            let top = frame.minY + CGFloat(rows - 1) * (tileHeight + padding) + tileHeight
             guard top < frame.maxY else { return nil }
             return CGRect(x: frame.minX, y: top, width: frame.width, height: frame.maxY - top)
         }
@@ -271,27 +281,29 @@ enum TileGridLayout {
     }
 
     static func computeColumns(_ columns: [[CGFloat]], widths columnWidths: [CGFloat], tileHeight: CGFloat,
-                               padding: CGFloat, isLeftToRight: Bool, bottomInset: CGFloat = 0) -> Result {
+                               padding: CGFloat, isLeftToRight: Bool, bottomInset: CGFloat = 0,
+                               topInset: CGFloat = 0) -> Result {
         let rowCount = max(1, columns.map(\.count).max() ?? 0)
         let maxX = columnWidths.isEmpty ? 0 : padding + columnWidths.reduce(0) { $0 + $1 + padding }
+        let firstRowY = padding + topInset
         var origins = [CGPoint]()
         var rows = Array(repeating: [Int](), count: rowCount)
         var columnFrames = [CGRect]()
         var columnX = padding
         for (widths, columnWidth) in zip(columns, columnWidths) {
             let originX = isLeftToRight ? columnX : maxX - columnX - columnWidth
-            columnFrames.append(CGRect(x: originX, y: padding, width: columnWidth,
+            columnFrames.append(CGRect(x: originX, y: firstRowY, width: columnWidth,
                 height: CGFloat(rowCount) * (tileHeight + padding) - padding + bottomInset))
             for (row, width) in widths.enumerated() {
                 let x = columnX + (columnWidth - width) / 2
                 let cellX = isLeftToRight ? x : maxX - x - width
-                origins.append(CGPoint(x: cellX, y: padding + CGFloat(row) * (tileHeight + padding)))
+                origins.append(CGPoint(x: cellX, y: firstRowY + CGFloat(row) * (tileHeight + padding)))
                 rows[row].append(origins.count - 1)
             }
             columnX += columnWidth + padding
         }
         return Result(origins: origins, columnFrames: columnFrames, rows: rows, maxX: maxX,
-            maxY: padding + CGFloat(rowCount) * (tileHeight + padding) + bottomInset)
+            maxY: firstRowY + CGFloat(rowCount) * (tileHeight + padding) + bottomInset)
     }
 
     static func centeringOffset<Widths: Collection>(_ widths: Widths, padding: CGFloat, within: CGFloat) -> CGFloat where Widths.Element == CGFloat {

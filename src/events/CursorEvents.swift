@@ -16,6 +16,9 @@ class CursorEvents {
     private static var mouseDownTarget: NSView?
     private static weak var mouseDownWindow: Window?
     private static var mouseDownPoint: CGPoint?
+    /// Column of the title bar the press grabbed, if any: a title-bar gesture moves a whole desktop, and is told apart
+    /// from a card drag by this rather than by the view under the pointer.
+    private static var mouseDownTitleBarColumn: Int?
     private static weak var windowDragHoverTarget: TileView?
     private static var mouseDownInsideSearchField = false
     private static var searchHintClick = SearchDiscoveryPolicy.Click()
@@ -85,6 +88,7 @@ class CursorEvents {
         mouseDownPoint = screenPoint
         mouseDownTarget = nil
         mouseDownWindow = nil
+        mouseDownTitleBarColumn = nil
         windowDragHoverTarget = nil
         if searchHintClick.begin(inside: SearchDiscoveryHint.shared.contains(screenPoint)) {
             mouseDownInsideSearchField = false
@@ -104,6 +108,8 @@ class CursorEvents {
         let button = overlay.findButton(location)
         mouseDownTarget = button ?? overlay.findTarget(location)
         mouseDownWindow = button?.window_ ?? (mouseDownTarget as? TileView)?.window_
+        // A title bar is a handle, not a card: pressing one captures the desktop rather than a window.
+        if mouseDownTarget == nil { mouseDownTitleBarColumn = TilesView.titleBarColumn(at: location) }
         return nil
     }
 
@@ -134,6 +140,8 @@ class CursorEvents {
             mouseDownTarget = nil
             return nil
         }
+        if reorderSpaceByTitleBar(fromColumn: mouseDownTitleBarColumn, at: overlayLocation(screenPoint),
+            dragDistance: dragDistance(screenPoint)) { return nil }
         if moveWindowToSpace(at: screenPoint) { return nil }
         let downTarget = mouseDownTarget
         mouseDownTarget = nil
@@ -153,9 +161,11 @@ class CursorEvents {
     /// A tile dragged past `DragAndDropResolver.windowDragThreshold` follows the pointer, so the tile under the cursor
     /// is already highlighted when the button is released.
     private static func handleLeftMouseDragged(_ cgEvent: CGEvent) -> Unmanaged<CGEvent>? {
-        guard sawLeftMouseDown, let tile = mouseDownTarget as? TileView, let window = mouseDownWindow,
-              tile.window_ === window else { return Unmanaged.passUnretained(cgEvent) }
+        guard sawLeftMouseDown else { return Unmanaged.passUnretained(cgEvent) }
         let point = cgEvent.unflippedLocation
+        if mouseDownTitleBarColumn != nil { return dragSpaceTitleBar(to: point) }
+        guard let tile = mouseDownTarget as? TileView, let window = mouseDownWindow,
+              tile.window_ === window else { return Unmanaged.passUnretained(cgEvent) }
         guard dragDistance(point) >= DragAndDropResolver.windowDragThreshold else { return nil }
         TilesView.thumbnailOverView.setDraggingWindow(true)
         let target = tileUnder(point)
@@ -164,6 +174,37 @@ class CursorEvents {
         // The tap swallowed the tile's down; keep the rest of its gesture out of AppKit as well.
         TilesView.thumbnailOverView.updateHover(at: point)
         return nil
+    }
+
+    /// A grabbed title bar carries its desktop sideways: the column under the pointer is where it would land, and the
+    /// bar of that Space lights up as the target. Nothing is moved until the button is released.
+    private static func dragSpaceTitleBar(to point: CGPoint) -> Unmanaged<CGEvent>? {
+        guard dragDistance(point) >= DragAndDropResolver.windowDragThreshold,
+              let source = mouseDownTitleBarColumn else { return nil }
+        TilesView.setSpaceDrag(sourceSpaceId: TilesView.spaceId(inColumn: source),
+            targetSpaceId: TilesView.column(at: overlayLocation(point)).flatMap { TilesView.spaceId(inColumn: $0) })
+        return nil
+    }
+
+    /// A title-bar release moves the grabbed desktop to the column it was released on. `fromColumn` is what the press
+    /// grabbed, and `location` is where the pointer let go, both in the grid's coordinates. Returns false only when the
+    /// gesture never grabbed a title bar, so everything else keeps its click meaning.
+    static func reorderSpaceByTitleBar(fromColumn: Int?, at location: CGPoint, dragDistance: CGFloat) -> Bool {
+        guard let source = fromColumn else { return false }
+        guard let target = TilesView.column(at: location),
+              let move = DragAndDropResolver.spaceReorder(fromSpaceId: TilesView.spaceId(inColumn: source),
+                  toSpaceId: TilesView.spaceId(inColumn: target), dragDistance: dragDistance),
+              let from = Spaces.idsAndIndexes.first(where: { $0.0 == move.from })?.1,
+              let to = Spaces.idsAndIndexes.first(where: { $0.0 == move.to })?.1 else { return true }
+        Logger.info { "space-reorder: moving Space \(from) to position \(to)" }
+        YabaiBridge.reorderSpace(fromIndex: from, toIndex: to) { moved, message in
+            guard !moved else {
+                DispatchQueue.main.async { App.refreshAfterSpaceReorder() }
+                return
+            }
+            Logger.error { "could not move Space \(from) to \(to): \(message)" }
+        }
+        return true
     }
 
     /// A release over a tile of another Space moves the pressed window there. Returns false for anything that is not a
@@ -203,10 +244,19 @@ class CursorEvents {
 
     private static func resetWindowDragState() {
         TilesView.thumbnailOverView.setDraggingWindow(false)
+        TilesView.setSpaceDrag(sourceSpaceId: nil, targetSpaceId: nil)
         mouseDownTarget = nil
         mouseDownWindow = nil
         mouseDownPoint = nil
+        mouseDownTitleBarColumn = nil
         windowDragHoverTarget = nil
+    }
+
+    /// The point in the overlay's coordinates, which is also the document's: every hit test over the grid (cards,
+    /// columns, title bars, slots) is expressed in that space.
+    static func overlayLocation(_ screenPoint: CGPoint) -> CGPoint {
+        let overlay = TilesView.thumbnailOverView
+        return overlay.convert(TilesPanel.shared.convertPoint(fromScreen: screenPoint), from: nil)
     }
 
     private static func handleRightClick(_ cgEvent: CGEvent) -> Unmanaged<CGEvent>? {

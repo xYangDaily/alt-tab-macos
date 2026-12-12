@@ -21,10 +21,16 @@ class TilesView {
     static var recycledViews = [TileView]()
     /// One per desktop without windows, pooled like the tiles.
     private static var spaceSlotViews = [SpaceSlotView]()
+    /// One per laid-out desktop column: the block that names it and moves it, pooled like the tiles.
+    private static var spaceTitleBars = [SpaceTitleBar]()
     /// Every laid-out desktop column, cards or not, for resolving the Space under a drag.
     private static var columnSpaceIds = [UInt64]()
     private static var columnFrames = [CGRect]()
     private static var blankColumnFrames = [CGRect?]()
+    private static var titleBarFrames = [CGRect]()
+    /// Desktop names the user set through `yabai -m space --label`. Empty until the first query answers, and for the
+    /// many users who never name a Space.
+    private static var spaceNames = [UInt64: String]()
     static var thumbnailsWidth = CGFloat(0.0)
     static var thumbnailsHeight = CGFloat(0.0)
     static var layoutCache = LayoutCache()
@@ -644,10 +650,12 @@ class TilesView {
         columnSpaceIds = plan.columnSpaceIds
         columnFrames = plan.layout.columnFrames
         blankColumnFrames = plan.blankColumnFrames
+        titleBarFrames = plan.titleBarFrames
         let document = scrollView.documentView!
+        let titleBars = layoutSpaceTitleBars(plan)
         let slots = layoutSpaceSlots(plan)
         thumbnailOverView.setBlankZones(plan.blankColumnFrames.compactMap { $0 })
-        let expected: [NSView] = slots + tiles.map { $0.view } + [thumbnailOverView]
+        let expected: [NSView] = titleBars + slots + tiles.map { $0.view } + [thumbnailOverView]
         let current = document.subviews
         if current.count != expected.count || !zip(current, expected).allSatisfy({ $0.0 === $0.1 }) {
             document.subviews = expected
@@ -658,6 +666,47 @@ class TilesView {
             docLayer.insertSublayer(thumbnailUnderLayer, at: 0)
         }
         return true
+    }
+
+    /// Binds and places one title bar per desktop column, hiding the pooled ones this layout does not use.
+    private static func layoutSpaceTitleBars(_ plan: TileGridLayout.Plan) -> [SpaceTitleBar] {
+        while spaceTitleBars.count < plan.titleBarFrames.count { spaceTitleBars.append(SpaceTitleBar()) }
+        for (position, view) in spaceTitleBars.enumerated() {
+            guard plan.titleBarFrames.indices.contains(position) else {
+                view.isHidden = true
+                continue
+            }
+            let spaceId = plan.columnSpaceIds[position]
+            view.isHidden = false
+            view.frame = plan.titleBarFrames[position]
+            view.bind(spaceId: spaceId, name: spaceName(spaceId), isCurrent: spaceId == Spaces.currentSpaceId)
+        }
+        return Array(spaceTitleBars.prefix(plan.titleBarFrames.count))
+    }
+
+    /// The number macOS gives the Space, which is also the index the tile badges and `Spaces.idsAndIndexes` use.
+    private static func spaceNumber(_ spaceId: UInt64) -> Int {
+        Spaces.idsAndIndexes.first { $0.0 == spaceId }?.1 ?? 1
+    }
+
+    private static func spaceName(_ spaceId: UInt64) -> String {
+        spaceNames[spaceId] ?? String(spaceNumber(spaceId))
+    }
+
+    /// Re-reads the desktop names and relabels the bars already on screen. Called when a grid is drawn and after a
+    /// desktop moves; `YabaiBridge` caches the answer so a summon does not spawn a process every time.
+    static func refreshSpaceLabels() {
+        guard !spaceTitleBars.isEmpty else { return }
+        YabaiBridge.spaceLabels { labels in
+            DispatchQueue.main.async {
+                guard labels != spaceNames else { return }
+                spaceNames = labels
+                for view in spaceTitleBars where !view.isHidden {
+                    guard let spaceId = view.spaceId else { continue }
+                    view.bind(spaceId: spaceId, name: spaceName(spaceId), isCurrent: spaceId == Spaces.currentSpaceId)
+                }
+            }
+        }
     }
 
     /// Binds and places one slot per desktop column that has no window, hiding the pooled ones this layout does not
@@ -685,6 +734,14 @@ class TilesView {
         spaceSlotViews.filter { !$0.isHidden && $0.spaceId != nil }.map { ($0.spaceId!, $0.frame) }
     }
 
+    /// Where the title bars were laid out, for the `--qa-slots` diagnostic.
+    static var titleBarFramesForQa: [(spaceId: UInt64, frame: CGRect)] {
+        (0..<min(columnSpaceIds.count, titleBarFrames.count)).map { (columnSpaceIds[$0], titleBarFrames[$0]) }
+    }
+
+    /// What each title bar currently reads, in the same order.
+    static var titleBarNamesForQa: [String] { spaceTitleBars.filter { !$0.isHidden }.map(\.name) }
+
     /// The blank strip each desktop's column keeps below its cards.
     static var blankZoneFramesForQa: [(spaceId: UInt64, frame: CGRect)] {
         (0..<min(columnSpaceIds.count, blankColumnFrames.count)).compactMap { index in
@@ -695,12 +752,41 @@ class TilesView {
     #endif
 
     /// The Space the point falls in, in the overlay's coordinates: anywhere in a desktop's column counts, not just on
-    /// a card, so the blank space below the cards is as good a target as a card is.
+    /// a card, so the blank space below the cards is as good a target as a card is. The title bar above the column
+    /// belongs to the same Space, so a card released there lands on that desktop rather than nowhere.
     static func spaceId(at location: CGPoint) -> UInt64? {
         if let spaceId = columnSpaceIds.indices.first(where: { columnFrames.indices.contains($0) && columnFrames[$0].contains(location) }) {
             return columnSpaceIds[spaceId]
         }
+        if let column = titleBarColumn(at: location) { return spaceId(inColumn: column) }
         return spaceSlotViews.first { !$0.isHidden && $0.superview != nil && $0.frame.contains(location) }?.spaceId
+    }
+
+    /// The column under the point, cards or title bar. `nil` outside every column, which a title-bar drag reads as
+    /// "nowhere to drop".
+    static func column(at location: CGPoint) -> Int? {
+        if let index = columnFrames.indices.first(where: { columnFrames[$0].contains(location) }) { return index }
+        return titleBarColumn(at: location)
+    }
+
+    /// `nil` when the point is not on a title bar, so a press there keeps its usual meaning (it picks a card, or
+    /// nothing at all).
+    static func titleBarColumn(at location: CGPoint) -> Int? {
+        titleBarFrames.firstIndex { $0.contains(location) }
+    }
+
+    static func spaceId(inColumn column: Int) -> UInt64? {
+        columnSpaceIds.indices.contains(column) ? columnSpaceIds[column] : nil
+    }
+
+    /// Marks the grabbed desktop and the one it would land on for the length of a drag. Passing `nil` for the target
+    /// is the normal state while the pointer is over no column.
+    static func setSpaceDrag(sourceSpaceId: UInt64?, targetSpaceId: UInt64?) {
+        for view in spaceTitleBars {
+            guard !view.isHidden else { continue }
+            view.setDragState(isSource: sourceSpaceId != nil && view.spaceId == sourceSpaceId,
+                isTarget: targetSpaceId != nil && view.spaceId == targetSpaceId)
+        }
     }
 
     private static func layoutParentViews(_ plan: TileGridLayout.Plan, _ labelHeight: CGFloat) {

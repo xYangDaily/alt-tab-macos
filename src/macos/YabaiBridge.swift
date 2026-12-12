@@ -53,6 +53,61 @@ enum YabaiBridge {
         return candidateURLs.first { FileManager.default.isExecutableFile(atPath: $0.path) }
     }
 
+    /// `fromIndex`/`toIndex` are yabai's 1-based Mission Control numbers, the same ones `Spaces.idsAndIndexes`
+    /// reports; `toIndex` is where the desktop ends up, which is what a drag onto another column asks for.
+    ///
+    /// Unlike moving a window, this one is executed by the scripting addition inside Dock and cannot be done any other
+    /// way: reordering desktops has no public API, and the private ones are refused to a normal process. Without the
+    /// addition yabai answers `cannot ... due to an error with the scripting-addition` and exits 0.
+    static func reorderSpace(fromIndex: Int, toIndex: Int, then: @escaping (Bool, String) -> Void) {
+        guard fromIndex != toIndex else { return then(true, "") }
+        guard let executable = executableURL else {
+            return then(false, "no yabai executable found")
+        }
+        queue.async {
+            guard probe(executable) else {
+                return then(false, "yabai is not answering; start its daemon (yabai --start-service)")
+            }
+            run(executable, ["-m", "space", fromIndex.description, "--move", toIndex.description], then: then)
+        }
+    }
+
+    /// The desktop names the user gave with `yabai -m space --label`, keyed by Space id. macOS itself has no name for
+    /// a user Space, so this is the only source of one. Answers empty when yabai is absent, which the caller renders as
+    /// the desktop's number.
+    ///
+    /// Cached for `labelsMaxAge`: the query spawns a process, and the answer changes only when the user sets a label.
+    static func spaceLabels(then: @escaping ([UInt64: String]) -> Void) {
+        if let cache = labelCache,
+           Double(DispatchTime.now().uptimeNanoseconds - cache.at.uptimeNanoseconds) / 1_000_000_000 < labelsMaxAge {
+            return then(cache.labels)
+        }
+        guard let executable = executableURL else { return then([:]) }
+        queue.async {
+            guard probe(executable) else { return then([:]) }
+            run(executable, ["-m", "query", "--spaces"]) { succeeded, output in
+                let labels = succeeded ? parseLabels(output) : [:]
+                labelCache = (labels, DispatchTime.now())
+                then(labels)
+            }
+        }
+    }
+
+    private static let labelsMaxAge: TimeInterval = 10
+    private static var labelCache: (labels: [UInt64: String], at: DispatchTime)?
+
+    private static func parseLabels(_ json: String) -> [UInt64: String] {
+        guard let data = json.data(using: .utf8),
+              let spaces = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [:] }
+        var labels = [UInt64: String]()
+        for space in spaces {
+            guard let id = space["id"] as? NSNumber, let label = space["label"] as? String,
+                  !label.isEmpty else { continue }
+            labels[id.uint64Value] = label
+        }
+        return labels
+    }
+
     /// A query is the honest liveness test: the binary can exist while the scripting addition is not loaded, and then
     /// every window command fails.
     private static func probe(_ executable: URL) -> Bool {
