@@ -388,9 +388,9 @@ class App: AppCenterApplication {
     }
     #endif
 
-    /// A desktop moved, so both the Space order and the columns built from it are stale. The topology read is one CGS
-    /// round-trip (0.1ms p50); the re-layout is the same one a search change does.
-    static func refreshAfterSpaceReorder() {
+    /// A desktop was added, removed or moved, so both the Space order and the columns built from it are stale. The
+    /// topology read is one CGS round-trip (0.1ms p50); the re-layout is the same one a search change does.
+    static func refreshAfterSpaceChange() {
         guard let session = SwitcherSession.current else { return }
         Spaces.refresh()
         if session.gridIsPresented { refreshUi(true, reconcileSelection: false) }

@@ -23,6 +23,9 @@ class TilesView {
     private static var spaceSlotViews = [SpaceSlotView]()
     /// One per laid-out desktop column: the block that names it and moves it, pooled like the tiles.
     private static var spaceTitleBars = [SpaceTitleBar]()
+    /// The narrow column past the last desktop that creates one.
+    private static let addSpaceButton = SpaceAddButton()
+    private static var addSpaceFrame: CGRect?
     /// Every laid-out desktop column, cards or not, for resolving the Space under a drag.
     private static var columnSpaceIds = [UInt64]()
     private static var columnFrames = [CGRect]()
@@ -651,11 +654,14 @@ class TilesView {
         columnFrames = plan.layout.columnFrames
         blankColumnFrames = plan.blankColumnFrames
         titleBarFrames = plan.titleBarFrames
+        addSpaceFrame = plan.addSpaceFrame
         let document = scrollView.documentView!
         let titleBars = layoutSpaceTitleBars(plan)
         let slots = layoutSpaceSlots(plan)
         thumbnailOverView.setBlankZones(plan.blankColumnFrames.compactMap { $0 })
-        let expected: [NSView] = titleBars + slots + tiles.map { $0.view } + [thumbnailOverView]
+        let addButton = layoutAddSpaceButton(plan)
+        let expected: [NSView] = titleBars + slots + [addButton].compactMap { $0 } + tiles.map { $0.view }
+            + [thumbnailOverView]
         let current = document.subviews
         if current.count != expected.count || !zip(current, expected).allSatisfy({ $0.0 === $0.1 }) {
             document.subviews = expected
@@ -682,6 +688,18 @@ class TilesView {
             view.bind(spaceId: spaceId, name: spaceName(spaceId), isCurrent: spaceId == Spaces.currentSpaceId)
         }
         return Array(spaceTitleBars.prefix(plan.titleBarFrames.count))
+    }
+
+    /// Places the add-desktop control, or hides it when the layout reserved no room for it.
+    private static func layoutAddSpaceButton(_ plan: TileGridLayout.Plan) -> SpaceAddButton? {
+        guard let frame = plan.addSpaceFrame else {
+            addSpaceButton.isHidden = true
+            return nil
+        }
+        addSpaceButton.isHidden = false
+        addSpaceButton.frame = frame
+        addSpaceButton.setAccessibilityLabel(NSLocalizedString("New Space", comment: ""))
+        return addSpaceButton
     }
 
     /// The number macOS gives the Space, which is also the index the tile badges and `Spaces.idsAndIndexes` use.
@@ -742,6 +760,14 @@ class TilesView {
     /// What each title bar currently reads, in the same order.
     static var titleBarNamesForQa: [String] { spaceTitleBars.filter { !$0.isHidden }.map(\.name) }
 
+    /// Where the add-desktop control is, and the × of every title bar, for the `--qa-slots` diagnostic.
+    static var addSpaceFrameForQa: CGRect? { addSpaceButton.isHidden ? nil : addSpaceFrame }
+    static var closeButtonFramesForQa: [(spaceId: UInt64, frame: CGRect)] {
+        spaceTitleBars.filter { !$0.isHidden && $0.spaceId != nil }.map {
+            ($0.spaceId!, $0.convert($0.closeRect, to: $0.superview))
+        }
+    }
+
     /// The blank strip each desktop's column keeps below its cards.
     static var blankZoneFramesForQa: [(spaceId: UInt64, frame: CGRect)] {
         (0..<min(columnSpaceIds.count, blankColumnFrames.count)).compactMap { index in
@@ -773,6 +799,29 @@ class TilesView {
     /// nothing at all).
     static func titleBarColumn(at location: CGPoint) -> Int? {
         titleBarFrames.firstIndex { $0.contains(location) }
+    }
+
+    static func isAddSpaceControl(at location: CGPoint) -> Bool {
+        addSpaceFrame?.contains(location) ?? false
+    }
+
+    /// The Space whose × is under the point. `nil` everywhere else on the bar, so the rest of it stays the drag handle.
+    static func closeButtonSpaceId(at location: CGPoint) -> UInt64? {
+        for view in spaceTitleBars where !view.isHidden {
+            let rect = view.convert(view.closeRect, to: view.superview)
+            if rect.contains(location) { return view.spaceId }
+        }
+        return nil
+    }
+
+    static func setCloseButtonPressed(_ spaceId: UInt64?) {
+        for view in spaceTitleBars where !view.isHidden {
+            view.setClosePressed(spaceId != nil && view.spaceId == spaceId)
+        }
+    }
+
+    static func setAddSpacePressed(_ pressed: Bool) {
+        addSpaceButton.setPressed(pressed)
     }
 
     static func spaceId(inColumn column: Int) -> UInt64? {

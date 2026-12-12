@@ -592,6 +592,9 @@ class TileView: FlippedView {
     /// The block above every desktop column that names it and moves it. Tall enough for the font plus the gap that
     /// separates it from the first card.
     static let titleBarHeight = CGFloat(30)
+    /// The narrow column after the last desktop that creates a new one. Narrow on purpose: it is a control, and giving
+    /// it a column's width would read as a desktop with no window.
+    static let addSpaceWidth = CGFloat(46)
 
     static func gridMetrics(_ widthMax: CGFloat, _ height: CGFloat) -> TileGridLayout.Metrics {
         let insets = Appearance.edgeInsetsSize * 2
@@ -605,7 +608,7 @@ class TileView: FlippedView {
             horizontalInsets: insets, tileHeight: height, widthMax: widthMax, padding: Appearance.interCellPadding,
             isLeftToRight: App.shared.userInterfaceLayoutDirection == .leftToRight, searchVisible: TilesView.isSearchModeOn,
             emptyColumnWidth: minThumbnailWidth(), dropStripHeight: Self.dropStripHeight,
-            titleBarHeight: Self.titleBarHeight)
+            titleBarHeight: Self.titleBarHeight, addSpaceWidth: Self.addSpaceWidth)
     }
 
     private func getAccessibilityHelp(_ appName: String?, _ dockLabel: String?) -> String {

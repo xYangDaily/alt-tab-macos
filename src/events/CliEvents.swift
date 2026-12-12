@@ -74,6 +74,9 @@ class CliServer {
         if rawValue.hasPrefix("--qa-space-reorder=") {
             return qaSpaceReorder(String(rawValue.dropFirst("--qa-space-reorder=".count)))
         }
+        if rawValue.hasPrefix("--qa-control-click=") {
+            return qaControlClick(String(rawValue.dropFirst("--qa-control-click=".count)))
+        }
         if rawValue.hasPrefix("--qa-title-reorder=") {
             return qaTitleReorder(String(rawValue.dropFirst("--qa-title-reorder=".count)))
         }
@@ -427,6 +430,12 @@ class CliServer {
         var titleBarColumns: [Int?]
         /// What each bar reads: the desktop's yabai label when it has one, else its number.
         var titleBarNames: [String]
+        /// The × on each bar, and the Space a click on it deletes. The two must agree.
+        var closeButtons: [QaSpaceSlot]
+        var closeButtonTargets: [UInt64?]
+        /// The narrow column past the last desktop that adds one, and whether a click in its middle would count.
+        var addSpaceFrame: CGRect?
+        var addSpaceHit: Bool
     }
 
     /// Where the empty-desktop slots and the blank column areas were laid out, so a test can confirm both are shown
@@ -443,7 +452,15 @@ class CliServer {
             titleBarColumns: TilesView.titleBarFramesForQa.map {
                 TilesView.titleBarColumn(at: CGPoint(x: $0.frame.midX, y: $0.frame.midY))
             },
-            titleBarNames: TilesView.titleBarNamesForQa)
+            titleBarNames: TilesView.titleBarNamesForQa,
+            closeButtons: TilesView.closeButtonFramesForQa.map { QaSpaceSlot(spaceId: $0.spaceId, frame: $0.frame) },
+            closeButtonTargets: TilesView.closeButtonFramesForQa.map {
+                TilesView.closeButtonSpaceId(at: CGPoint(x: $0.frame.midX, y: $0.frame.midY))
+            },
+            addSpaceFrame: TilesView.addSpaceFrameForQa,
+            addSpaceHit: TilesView.addSpaceFrameForQa.map {
+                TilesView.isAddSpaceControl(at: CGPoint(x: $0.midX, y: $0.midY))
+            } ?? false)
     }
 
     private struct QaSpaceReorder: Codable {
@@ -467,6 +484,28 @@ class CliServer {
         }
         _ = done.wait(timeout: .now() + 5)
         return QaSpaceReorder(from: from, to: to, moved: moved, output: output)
+    }
+
+    private struct QaControlClick: Codable {
+        var addSpace: Bool
+        var destroyedSpaceId: UInt64?
+        /// False when the point hit neither control, which is how a click meant for a card reads.
+        var handled: Bool
+    }
+
+    /// Runs a click on the two controls drawn over the grid at a point of the grid (`--qa-control-click=<x>,<y>`):
+    /// the same press and release the mouse tap runs, so the hit tests and the yabai calls are the production ones.
+    private static func qaControlClick(_ argument: String) -> Codable {
+        let coordinates = argument.split(separator: ",").compactMap { Double($0) }
+        guard coordinates.count == 2 else { return error }
+        let location = CGPoint(x: coordinates[0], y: coordinates[1])
+        CursorEvents.pressControl(at: location)
+        let destroyed = TilesView.closeButtonSpaceId(at: location)
+        let created = CursorEvents.clickAddSpace(at: location)
+        let deleted = CursorEvents.clickDestroySpace(at: location)
+        CursorEvents.resetWindowDragState()
+        return QaControlClick(addSpace: created, destroyedSpaceId: deleted ? destroyed : nil,
+            handled: created || deleted)
     }
 
     private struct QaTitleReorder: Codable {
@@ -729,7 +768,7 @@ class CliClient {
             if args[1] == "--qa-state" || args[1] == "--qa-slots" || args[1] == "--qa-telemetry" || args[1].hasPrefix("--qa-mark=")
                 || args[1] == "--qa-show" || args[1] == "--qa-hide"
                 || args[1].hasPrefix("--qa-yabai-move=") || args[1].hasPrefix("--qa-space-reorder=")
-                || args[1].hasPrefix("--qa-title-reorder=") {
+                || args[1].hasPrefix("--qa-title-reorder=") || args[1].hasPrefix("--qa-control-click=") {
                 return args[1]
             }
             #endif

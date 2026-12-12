@@ -137,6 +137,9 @@ Coverage spans the grid, tile presentation and the actual AppKit panel.
   cards below it are windows, so a title bar is the only place a "move this desktop" gesture can start. The block
   belongs to the column's Space for every other purpose too — a card released on it moves to that desktop — so the two
   areas resolve to the same Space and only the gesture that starts on the block is told apart.
+- **One column belongs to no Space: the control that adds one** — it is reported as
+  `addSpaceFrame` instead of entering `columnFrames`. It is where a desktop is created, matching where desktops are
+  otherwise managed; it is deliberately narrow, since a column-wide outline would read as a desktop with no window.
 - **testDesktopColumnsGroupAndRepeatWindows** — source indexes repeat across ordered desktop columns and
   produce vertically stacked cells with horizontal navigation rows; an empty column adds no cells.
 - **testDesktopColumnsUseTheirWidestTileAndMirrorInRtl** — each column uses its widest tile, centers narrower
@@ -154,3 +157,8 @@ Coverage spans the grid, tile presentation and the actual AppKit panel.
   still be moved out of the way.
 - **testBlankStripStartsUnderTheLastCardBelowTheTitleBar** — the blank part of a column is measured from the column's
   own top edge, so reserving the title bar does not make the strip start over the last card.
+- **testAddControlGetsANarrowColumnAfterTheLastDesktop** — with `addSpaceWidth` reserved, `addSpaceFrame` reports the
+  control's own narrow column past the last desktop, and the desktop columns keep their alignment with
+  `columnSpaceIds`.
+- **testAddControlIsOmittedWithoutAWidth** — the default 0 reports no control.
+- **testAddControlMirrorsInRtl** — the control follows the desktop order in RTL, staying past the last column.

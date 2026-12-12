@@ -19,6 +19,9 @@ class CursorEvents {
     /// Column of the title bar the press grabbed, if any: a title-bar gesture moves a whole desktop, and is told apart
     /// from a card drag by this rather than by the view under the pointer.
     private static var mouseDownTitleBarColumn: Int?
+    /// Whether the press landed on the control that adds a desktop, and the one whose × it landed on.
+    private static var mouseDownAddSpace = false
+    private static var mouseDownCloseSpaceId: UInt64?
     private static weak var windowDragHoverTarget: TileView?
     private static var mouseDownInsideSearchField = false
     private static var searchHintClick = SearchDiscoveryPolicy.Click()
@@ -89,6 +92,8 @@ class CursorEvents {
         mouseDownTarget = nil
         mouseDownWindow = nil
         mouseDownTitleBarColumn = nil
+        mouseDownAddSpace = false
+        mouseDownCloseSpaceId = nil
         windowDragHoverTarget = nil
         if searchHintClick.begin(inside: SearchDiscoveryHint.shared.contains(screenPoint)) {
             mouseDownInsideSearchField = false
@@ -108,8 +113,8 @@ class CursorEvents {
         let button = overlay.findButton(location)
         mouseDownTarget = button ?? overlay.findTarget(location)
         mouseDownWindow = button?.window_ ?? (mouseDownTarget as? TileView)?.window_
-        // A title bar is a handle, not a card: pressing one captures the desktop rather than a window.
-        if mouseDownTarget == nil { mouseDownTitleBarColumn = TilesView.titleBarColumn(at: location) }
+        guard mouseDownTarget == nil else { return nil }
+        pressControl(at: location)
         return nil
     }
 
@@ -140,6 +145,8 @@ class CursorEvents {
             mouseDownTarget = nil
             return nil
         }
+        if clickAddSpace(at: overlayLocation(screenPoint)) { return nil }
+        if clickDestroySpace(at: overlayLocation(screenPoint)) { return nil }
         if reorderSpaceByTitleBar(fromColumn: mouseDownTitleBarColumn, at: overlayLocation(screenPoint),
             dragDistance: dragDistance(screenPoint)) { return nil }
         if moveWindowToSpace(at: screenPoint) { return nil }
@@ -186,6 +193,48 @@ class CursorEvents {
         return nil
     }
 
+    /// The two controls drawn over the grid answer the press themselves; the rest of a title bar is the handle that
+    /// carries its desktop, so a press on its × must not also arm a drag.
+    static func pressControl(at location: CGPoint) {
+        mouseDownAddSpace = TilesView.isAddSpaceControl(at: location)
+        mouseDownCloseSpaceId = TilesView.closeButtonSpaceId(at: location)
+        TilesView.setCloseButtonPressed(mouseDownCloseSpaceId)
+        TilesView.setAddSpacePressed(mouseDownAddSpace)
+        if !mouseDownAddSpace && mouseDownCloseSpaceId == nil {
+            mouseDownTitleBarColumn = TilesView.titleBarColumn(at: location)
+        }
+    }
+
+    /// A click on the control past the last desktop adds one. Like every other click in the grid it is answered here,
+    /// because the tap swallowed the down that AppKit would have needed. `location` is in the grid's coordinates.
+    static func clickAddSpace(at location: CGPoint) -> Bool {
+        guard mouseDownAddSpace else { return false }
+        guard TilesView.isAddSpaceControl(at: location) else { return true }
+        YabaiBridge.createSpace { created, message in
+            guard created else {
+                Logger.error { "could not create a Space: \(message)" }
+                return
+            }
+            DispatchQueue.main.async { App.refreshAfterSpaceChange() }
+        }
+        return true
+    }
+
+    /// A click on a title bar's × deletes that desktop. The windows on it are kept: macOS moves them to a neighbouring
+    /// desktop, so this never closes anything.
+    static func clickDestroySpace(at location: CGPoint) -> Bool {
+        guard let spaceId = mouseDownCloseSpaceId else { return false }
+        guard TilesView.closeButtonSpaceId(at: location) == spaceId else { return true }
+        YabaiBridge.destroySpace(spaceId: spaceId) { destroyed, message in
+            guard destroyed else {
+                Logger.error { "could not delete Space \(spaceId): \(message)" }
+                return
+            }
+            DispatchQueue.main.async { App.refreshAfterSpaceChange() }
+        }
+        return true
+    }
+
     /// A title-bar release moves the grabbed desktop to the column it was released on. `fromColumn` is what the press
     /// grabbed, and `location` is where the pointer let go, both in the grid's coordinates. Returns false only when the
     /// gesture never grabbed a title bar, so everything else keeps its click meaning.
@@ -196,7 +245,7 @@ class CursorEvents {
                   toSpaceId: TilesView.spaceId(inColumn: target), dragDistance: dragDistance) else { return true }
         YabaiBridge.reorderSpace(fromSpaceId: move.from, toSpaceId: move.to) { moved, message in
             guard !moved else {
-                DispatchQueue.main.async { App.refreshAfterSpaceReorder() }
+                DispatchQueue.main.async { App.refreshAfterSpaceChange() }
                 return
             }
             Logger.error { "could not move the Space \(move.from) next to \(move.to): \(message)" }
@@ -239,13 +288,17 @@ class CursorEvents {
         return hypot(point.x - mouseDownPoint.x, point.y - mouseDownPoint.y)
     }
 
-    private static func resetWindowDragState() {
+    static func resetWindowDragState() {
         TilesView.thumbnailOverView.setDraggingWindow(false)
         TilesView.setSpaceDrag(sourceSpaceId: nil, targetSpaceId: nil)
         mouseDownTarget = nil
         mouseDownWindow = nil
         mouseDownPoint = nil
         mouseDownTitleBarColumn = nil
+        mouseDownAddSpace = false
+        mouseDownCloseSpaceId = nil
+        TilesView.setCloseButtonPressed(nil)
+        TilesView.setAddSpacePressed(false)
         windowDragHoverTarget = nil
     }
 

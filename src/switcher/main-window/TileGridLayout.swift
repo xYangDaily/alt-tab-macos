@@ -34,6 +34,8 @@ enum TileGridLayout {
         var dropStripHeight: CGFloat = 0
         /// Room reserved above every column for its `SpaceTitleBar`, the handle that moves the desktop.
         var titleBarHeight: CGFloat = 0
+        /// Width of the control that adds a desktop, placed after the last column. 0 leaves it out.
+        var addSpaceWidth: CGFloat = 0
     }
 
     struct Plan {
@@ -58,6 +60,9 @@ enum TileGridLayout {
         /// `columnFrames`, it is the only place a Space can be grabbed: the column underneath is the drop area for
         /// cards, so the two cannot share a hit test.
         let titleBarFrames: [CGRect]
+        /// The narrow column after the last one that creates a desktop. It belongs to no Space, so it is reported
+        /// apart from `columnFrames` and the columns keep their 1:1 alignment with `columnSpaceIds`.
+        let addSpaceFrame: CGRect?
 
         init(_ sources: [Source], _ metrics: Metrics, columns: [Column]? = nil) {
             self.sources = sources
@@ -82,7 +87,8 @@ enum TileGridLayout {
                 emptyColumns = rendered.map { $0.cellWidths.isEmpty }
                 grid = computeColumns(rendered.map(\.cellWidths), widths: rendered.map(\.width),
                     tileHeight: metrics.tileHeight, padding: metrics.padding, isLeftToRight: metrics.isLeftToRight,
-                    bottomInset: metrics.dropStripHeight, topInset: metrics.titleBarHeight)
+                    bottomInset: metrics.dropStripHeight, topInset: metrics.titleBarHeight,
+                    trailingWidth: metrics.addSpaceWidth)
                 blankColumnFrames = TileGridLayout.blankColumnFrames(rendered, columnFrames: grid.columnFrames,
                     tileHeight: metrics.tileHeight, padding: metrics.padding)
             } else {
@@ -98,6 +104,7 @@ enum TileGridLayout {
                 let offset = max(0, ((viewportWidth - grid.maxX) / 2).rounded())
                 for index in grid.origins.indices { grid.origins[index].x += offset }
                 for index in grid.columnFrames.indices { grid.columnFrames[index].origin.x += offset }
+                if let frame = grid.trailingFrame { grid.trailingFrame = frame.offsetBy(dx: offset, dy: 0) }
             } else {
                 let crop = metrics.isLeftToRight ? 0 : rightToLeftCropOffset(layoutWidth: metrics.widthMax, viewportWidth: viewportWidth)
                 for row in grid.rows {
@@ -107,6 +114,7 @@ enum TileGridLayout {
                 }
             }
             layout = grid
+            addSpaceFrame = grid.trailingFrame
             titleBarFrames = columns == nil ? [] : grid.columnFrames.map {
                 CGRect(x: $0.minX, y: $0.minY - metrics.titleBarHeight, width: $0.width, height: metrics.titleBarHeight)
             }
@@ -171,6 +179,9 @@ enum TileGridLayout {
         /// One strip per laid-out column, in order, in the same coordinates as `origins`. A column with no window has
         /// no origin of its own, so this is the only way to know where its slot is.
         var columnFrames: [CGRect] = []
+        /// Where the add-desktop control went, when one was reserved. It holds no cell, which is why it is not in
+        /// `columnFrames`.
+        var trailingFrame: CGRect?
         /// Input indexes, grouped by row. Always holds at least one row, empty input included.
         var rows: [[Int]]
         /// What the panel is sized from: the far edge of the widest run of tiles, and the bottom of the
@@ -282,9 +293,10 @@ enum TileGridLayout {
 
     static func computeColumns(_ columns: [[CGFloat]], widths columnWidths: [CGFloat], tileHeight: CGFloat,
                                padding: CGFloat, isLeftToRight: Bool, bottomInset: CGFloat = 0,
-                               topInset: CGFloat = 0) -> Result {
+                               topInset: CGFloat = 0, trailingWidth: CGFloat = 0) -> Result {
         let rowCount = max(1, columns.map(\.count).max() ?? 0)
-        let maxX = columnWidths.isEmpty ? 0 : padding + columnWidths.reduce(0) { $0 + $1 + padding }
+        let trailing = trailingWidth > 0 ? trailingWidth + padding : 0
+        let maxX = (columnWidths.isEmpty ? 0 : padding + columnWidths.reduce(0) { $0 + $1 + padding }) + trailing
         let firstRowY = padding + topInset
         var origins = [CGPoint]()
         var rows = Array(repeating: [Int](), count: rowCount)
@@ -302,7 +314,13 @@ enum TileGridLayout {
             }
             columnX += columnWidth + padding
         }
-        return Result(origins: origins, columnFrames: columnFrames, rows: rows, maxX: maxX,
+        var trailingFrame: CGRect?
+        if trailingWidth > 0 {
+            let height = CGFloat(rowCount) * (tileHeight + padding) - padding + bottomInset
+            let x = isLeftToRight ? columnX : maxX - columnX - trailingWidth
+            trailingFrame = CGRect(x: x, y: firstRowY, width: trailingWidth, height: height)
+        }
+        return Result(origins: origins, columnFrames: columnFrames, trailingFrame: trailingFrame, rows: rows, maxX: maxX,
             maxY: firstRowY + CGFloat(rowCount) * (tileHeight + padding) + bottomInset)
     }
 

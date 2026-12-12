@@ -115,6 +115,36 @@ enum YabaiBridge {
         }
     }
 
+    /// Creates a desktop at the end of the display's spaces. macOS has no public API for this either; the Space the
+    /// user sees appear is the scripting addition's work.
+    static func createSpace(then: @escaping (Bool, String) -> Void) {
+        guard let executable = executableURL else { return then(false, "no yabai executable found") }
+        queue.async {
+            guard probe(executable) else {
+                return then(false, "yabai is not answering; start its daemon (yabai --start-service)")
+            }
+            run(executable, ["-m", "space", "--create"], then: then)
+        }
+    }
+
+    /// Destroys the desktop holding `spaceId`, which macOS does by moving its windows to the desktop next to it. It
+    /// refuses on the last desktop of a display, on a fullscreen Space, and while the display animates or Mission
+    /// Control is open; yabai's message says which.
+    static func destroySpace(spaceId: UInt64, then: @escaping (Bool, String) -> Void) {
+        guard let executable = executableURL else { return then(false, "no yabai executable found") }
+        queue.async {
+            guard probe(executable) else {
+                return then(false, "yabai is not answering; start its daemon (yabai --start-service)")
+            }
+            run(executable, ["-m", "query", "--spaces"]) { succeeded, output in
+                guard succeeded, let indexes = spaceIndexes(output), let index = indexes[spaceId] else {
+                    return then(false, "yabai does not know that desktop")
+                }
+                run(executable, ["-m", "space", index.description, "--destroy"], then: then)
+            }
+        }
+    }
+
     /// The position yabai gives each Space, keyed by Space id.
     private static func spaceIndexes(_ json: String) -> [UInt64: Int]? {
         guard let data = json.data(using: .utf8),

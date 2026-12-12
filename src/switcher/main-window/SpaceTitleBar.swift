@@ -11,6 +11,7 @@ class SpaceTitleBar: FlippedView {
     private var isCurrentSpace = false
     private var isDragSource = false
     private var isDropTarget = false
+    private var isClosePressed = false
 
     convenience init() {
         self.init(frame: .zero)
@@ -36,6 +37,22 @@ class SpaceTitleBar: FlippedView {
         needsLayout = true
     }
 
+    /// The × that deletes the desktop, at the trailing end of the bar and kept clear of the title. It is drawn rather
+    /// than made a subview because the bar is not a control: the global mouse tap answers clicks over the grid, not
+    /// AppKit's hit testing. `leftToRight` mirrors it with the reading direction, like the rest of the grid.
+    var closeRect: CGRect {
+        let size = min(bounds.height - 8, 16)
+        let x = App.shared.userInterfaceLayoutDirection == .leftToRight
+            ? bounds.maxX - size - 5 : 5
+        return CGRect(x: x, y: (bounds.height - size) / 2, width: size, height: size)
+    }
+
+    func setClosePressed(_ pressed: Bool) {
+        guard pressed != isClosePressed else { return }
+        isClosePressed = pressed
+        needsDisplay = true
+    }
+
     func setDragState(isSource: Bool, isTarget: Bool) {
         guard isSource != isDragSource || isTarget != isDropTarget else { return }
         isDragSource = isSource
@@ -46,8 +63,9 @@ class SpaceTitleBar: FlippedView {
     override func layout() {
         super.layout()
         label.sizeToFit()
-        label.frame = CGRect(x: Appearance.interCellPadding * 4, y: (bounds.height - label.frame.height) / 2,
-            width: max(0, bounds.width - Appearance.interCellPadding * 8), height: label.frame.height)
+        let margin = Appearance.interCellPadding * 4
+        label.frame = CGRect(x: margin, y: (bounds.height - label.frame.height) / 2,
+            width: max(0, bounds.width - margin * 2 - closeRect.width - 2), height: label.frame.height)
     }
 
     /// A filled block rather than an outline: the outline style already means "empty desktop" on `SpaceSlotView`, and
@@ -64,6 +82,20 @@ class SpaceTitleBar: FlippedView {
             path.lineWidth = 2
             path.stroke()
         }
+        drawCloseButton()
+    }
+
+    private func drawCloseButton() {
+        let rect = closeRect.insetBy(dx: 2, dy: 2)
+        let cross = NSBezierPath()
+        cross.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        cross.line(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        cross.move(to: CGPoint(x: rect.maxX, y: rect.minY))
+        cross.line(to: CGPoint(x: rect.minX, y: rect.maxY))
+        cross.lineWidth = 2
+        cross.lineCapStyle = .round
+        Appearance.fontColor.withAlphaComponent(isClosePressed ? 1 : 0.55).setStroke()
+        cross.stroke()
     }
 
     private func fillColor() -> NSColor {

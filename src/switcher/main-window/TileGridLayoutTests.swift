@@ -439,6 +439,45 @@ final class TileGridLayoutTests: XCTestCase {
         XCTAssertEqual(plan.blankColumnFrames, [nil, CGRect(x: 50, y: 85, width: 40, height: 55)])
     }
 
+    /// The add-desktop control takes a narrow column of its own past the last desktop, and the desktop columns keep
+    /// their 1:1 alignment with `columnSpaceIds` — the control belongs to no Space.
+    func testAddControlGetsANarrowColumnAfterTheLastDesktop() {
+        let sources = (0..<2).map { _ in TileGridLayout.Source(size: CGSize(width: 40, height: 50), isIcon: false) }
+        var metrics = TileGridLayout.Metrics(thumbnailLimit: CGSize(width: 100, height: 100), minTileWidth: 40,
+            fixedContentWidth: 40, horizontalInsets: 0, tileHeight: 50, widthMax: 300, padding: 5, isLeftToRight: true)
+        metrics.addSpaceWidth = 20
+        let columns = [
+            TileGridLayout.Column(spaceId: 10, sourceIndexes: [0]),
+            TileGridLayout.Column(spaceId: 20, sourceIndexes: [1]),
+        ]
+        let plan = TileGridLayout.Plan(sources, metrics, columns: columns)
+        XCTAssertEqual(plan.columnSpaceIds, [10, 20])
+        XCTAssertEqual(plan.layout.columnFrames.map(\.minX), [5, 50])
+        XCTAssertEqual(plan.addSpaceFrame, CGRect(x: 95, y: 5, width: 20, height: 50))
+        XCTAssertEqual(plan.layout.maxX, 120)
+    }
+
+    /// Without a reserved width there is no control, which is what a caller that only wants windows asks for.
+    func testAddControlIsOmittedWithoutAWidth() {
+        let sources = [TileGridLayout.Source(size: CGSize(width: 40, height: 50), isIcon: false)]
+        let metrics = TileGridLayout.Metrics(thumbnailLimit: CGSize(width: 100, height: 100), minTileWidth: 40,
+            fixedContentWidth: 40, horizontalInsets: 0, tileHeight: 50, widthMax: 300, padding: 5, isLeftToRight: true)
+        let plan = TileGridLayout.Plan(sources, metrics,
+            columns: [TileGridLayout.Column(spaceId: 10, sourceIndexes: [0])])
+        XCTAssertNil(plan.addSpaceFrame)
+    }
+
+    /// Mirrored with the reading direction like the desktop columns, so it stays past the last desktop in RTL too.
+    func testAddControlMirrorsInRtl() {
+        let columns = [[40]] as [[CGFloat]]
+        let ltr = TileGridLayout.computeColumns(columns, widths: [40], tileHeight: 50, padding: 5,
+            isLeftToRight: true, trailingWidth: 20)
+        let rtl = TileGridLayout.computeColumns(columns, widths: [40], tileHeight: 50, padding: 5,
+            isLeftToRight: false, trailingWidth: 20)
+        XCTAssertEqual(ltr.trailingFrame, CGRect(x: 50, y: 5, width: 20, height: 50))
+        XCTAssertEqual(rtl.trailingFrame, CGRect(x: 5, y: 5, width: 20, height: 50))
+    }
+
     /// Each desktop column uses its widest tile, centers narrower tiles, and mirrors desktop order in RTL.
     func testDesktopColumnsUseTheirWidestTileAndMirrorInRtl() {
         let columns = [[40, 80], [60]] as [[CGFloat]]
