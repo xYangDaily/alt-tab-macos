@@ -300,7 +300,7 @@ class TrackpadEvents {
                 guard let session, SwitcherSession.current === session else { return }
                 CursorEvents.resetDeadzone()
             }
-            NavigationSwipeDetector.hasDetected(activeTouches, touchesDownIds)
+            NavigationSwipeDetector.hasDetected(activeTouches, touchesDownIds, fingersDown: fingersDown)
         }
         // if activeTouches.count == 1, ignore (finger is in pointer-mode)
     }
@@ -310,27 +310,74 @@ class TrackpadEvents {
 /// trigger because it re-bases as it goes (each further swipe steps again) and because it is reset on
 /// every `hideUi`, so it never accumulates state across sessions the way the trigger could (#5137).
 class NavigationSwipeDetector {
-    static let MIN_SWIPE_DISTANCE: CGFloat = 0.03 // % of trackpad surface traveled
+    private static let tracker = SwitcherSwipeTracker()
 
-    private static var gestureTracker = GestureTracker()
-
-    static func hasDetected(_ activeTouches: [GestureTouch], _ touchesDownIds: Set<String>) {
-        gestureTracker.prune(toTouchesDown: touchesDownIds)
-        guard !gestureTracker.isNewGesture(activeTouches) else { return }
-        let averageDistance = gestureTracker.averageDistance(activeTouches)
-        let (absX, absY) = (abs(averageDistance.x), abs(averageDistance.y))
-        let maxIsX = absX >= absY
-        guard (maxIsX ? absX : absY) > MIN_SWIPE_DISTANCE else { return }
-        gestureTracker.rebase(activeTouches, horizontally: maxIsX)
-        let direction: Direction = maxIsX ? (averageDistance.x < 0 ? .left : .right) : (averageDistance.y < 0 ? .down : .up)
+    static func hasDetected(_ activeTouches: [GestureTouch], _ touchesDownIds: Set<String>, fingersDown: Int) {
+        guard let action = tracker.action(activeTouches: activeTouches, touchesDownIds: touchesDownIds,
+            fingersDown: fingersDown) else { return }
         DispatchQueue.main.async {
             performHapticFeedback()
-            App.cycleSelection(direction, allowWrap: false)
+            perform(action)
+        }
+    }
+
+    private static func perform(_ action: SwitcherSwipeAction) {
+        switch action {
+            case .cycle(let direction): App.cycleSelection(TilesView.cycleToDirection(direction), allowWrap: false)
+            // Leaving without focusing: the same end state as the cancel shortcut, reached with the trackpad.
+            case .dismiss: App.hideUi()
         }
     }
 
     static func reset() {
-        gestureTracker.reset()
+        tracker.reset()
+    }
+
+    /// Runs a whole finger-down session through a fresh tracker and reports what each step would do, performing
+    /// nothing (`--qa-swipe-session`). The one-dismiss-per-session rule and the re-arm on lifting cannot be seen from a
+    /// single swipe, and they are the part a headless check can still pin down.
+    static func qaSwipeSession(_ travel: NSPoint, fingers: Int) -> [String] {
+        let tracker = SwitcherSwipeTracker()
+        let ids = (0..<fingers).map { "qa-session\($0)" }
+        let down = Set(ids)
+        func report(_ action: SwitcherSwipeAction?) -> String {
+            switch action {
+                case .cycle(let direction)?: return "cycle.\(direction)"
+                case .dismiss?: return "dismiss"
+                case nil: return "none"
+            }
+        }
+        func frame(_ offset: NSPoint, _ isBegan: Bool) -> [GestureTouch] {
+            ids.map { GestureTouch(id: $0, position: NSPoint(x: 0.5 + offset.x, y: 0.5 + offset.y), isBegan: isBegan) }
+        }
+        var steps = [String]()
+        for swipe in 1...2 {
+            steps.append("land\(swipe):" + report(tracker.action(activeTouches: frame(.zero, true),
+                touchesDownIds: down, fingersDown: fingers)))
+            steps.append("swipe\(swipe):" + report(tracker.action(activeTouches: frame(travel, false),
+                touchesDownIds: down, fingersDown: fingers)))
+            // Further travel within the same stroke: a dismissal must already be spent.
+            let further = NSPoint(x: travel.x * 2, y: travel.y * 2)
+            steps.append("further:" + report(tracker.action(activeTouches: frame(further, false),
+                touchesDownIds: down, fingersDown: fingers)))
+            // Lifting the fingers ends the session and arms the next swipe.
+            steps.append("lift:" + report(tracker.action(activeTouches: [], touchesDownIds: [], fingersDown: 0)))
+        }
+        return steps
+    }
+
+    /// Performs a synthetic swipe through the detector for `--qa-swipe-active`: the tracking, the decision and the action
+    /// are the production ones, and only the touches are made up. The action is dispatched like a real one, so it runs
+    /// after the reply. Separate from `qaSwipeSession` because this one really acts.
+    static func qaSwipe(_ travel: NSPoint, fingers: Int) {
+        let ids = (0..<fingers).map { "qa-active\($0)" }
+        let down = Set(ids)
+        let began = ids.map { GestureTouch(id: $0, position: NSPoint(x: 0.5, y: 0.5), isBegan: true) }
+        let moved = ids.map { GestureTouch(id: $0, position: NSPoint(x: 0.5 + travel.x, y: 0.5 + travel.y), isBegan: false) }
+        hasDetected(began, down, fingersDown: fingers)
+        hasDetected(moved, down, fingersDown: fingers)
+        // Lifting the fingers is what arms another swipe, exactly as in the hand.
+        hasDetected([], [], fingersDown: 0)
     }
 }
 

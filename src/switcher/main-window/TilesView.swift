@@ -248,7 +248,7 @@ class TilesView {
         }
     }
 
-    private static func cycleToDirection(_ direction: CycleDirection) -> Direction {
+    static func cycleToDirection(_ direction: CycleDirection) -> Direction {
         switch direction {
             case .left: return .left
             case .right: return .right

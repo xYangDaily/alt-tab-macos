@@ -127,6 +127,12 @@ class CliServer {
         if rawValue.hasPrefix("--qa-control-click=") {
             return qaControlClick(String(rawValue.dropFirst("--qa-control-click=".count)))
         }
+        if rawValue.hasPrefix("--qa-swipe-session=") {
+            return qaSwipeSession(String(rawValue.dropFirst("--qa-swipe-session=".count)))
+        }
+        if rawValue.hasPrefix("--qa-swipe-active=") {
+            return qaActiveSwipe(String(rawValue.dropFirst("--qa-swipe-active=".count)))
+        }
         if rawValue.hasPrefix("--qa-swipe=") {
             return qaSwipe(String(rawValue.dropFirst("--qa-swipe=".count)))
         }
@@ -571,6 +577,56 @@ class CliServer {
         return QaCardDrag(steps: steps, afterDrop: TilesView.cardFrameForQa(at: start)?.origin)
     }
 
+    private struct QaSwipeSession: Codable {
+        /// What each step of a finger-down session does: land, swipe, further travel in the same stroke, lift — twice.
+        var steps: [String]
+    }
+
+    /// Reports what a whole swipe session does without performing any of it (`--qa-swipe-session=down:4`).
+    private static func qaSwipeSession(_ argument: String) -> Codable {
+        let parts = argument.split(separator: ":")
+        let travel: NSPoint
+        switch parts.first.map(String.init) {
+            case "up": travel = NSPoint(x: 0, y: 0.1)
+            case "down": travel = NSPoint(x: 0, y: -0.1)
+            case "left": travel = NSPoint(x: -0.1, y: 0)
+            case "right": travel = NSPoint(x: 0.1, y: 0)
+            default: return error
+        }
+        let fingers = parts.count > 1 ? Int(parts[1]) ?? 4 : 4
+        return QaSwipeSession(steps: NavigationSwipeDetector.qaSwipeSession(travel, fingers: fingers))
+    }
+
+    private struct QaActiveSwipe: Codable {
+        /// The action the swipe resolved to, or nil when it was too short to be one.
+        var action: String?
+        var fingers: Int
+    }
+
+    /// Runs a synthetic swipe across the open switcher (`--qa-swipe-active=up|down|left|right[:fingers]`). Reports the
+    /// decision; the action it performs is dispatched like a real one, i.e. after this reply.
+    private static func qaActiveSwipe(_ argument: String) -> Codable {
+        let parts = argument.split(separator: ":")
+        let travel: NSPoint
+        switch parts.first.map(String.init) {
+            case "up": travel = NSPoint(x: 0, y: 0.1)
+            case "down": travel = NSPoint(x: 0, y: -0.1)
+            case "left": travel = NSPoint(x: -0.1, y: 0)
+            case "right": travel = NSPoint(x: 0.1, y: 0)
+            default: return error
+        }
+        let fingers = parts.count > 1 ? Int(parts[1]) ?? 4 : 4
+        let action = SwitcherSwipeKernel.action(travel: travel, fingersDown: fingers)
+        NavigationSwipeDetector.qaSwipe(travel, fingers: fingers)
+        let name: String?
+        switch action {
+            case .cycle(let direction)?: name = "cycle.\(direction)"
+            case .dismiss?: name = "dismiss"
+            case nil: name = nil
+        }
+        return QaActiveSwipe(action: name, fingers: fingers)
+    }
+
     private struct QaSwipe: Codable {
         /// The configured gesture, so "did not trigger" can be read against what it was asked to be.
         var preference: String
@@ -895,7 +951,8 @@ class CliClient {
                 || args[1].hasPrefix("--qa-yabai-move=") || args[1].hasPrefix("--qa-space-reorder=")
                 || args[1].hasPrefix("--qa-title-reorder=") || args[1].hasPrefix("--qa-control-click=")
                 || args[1].hasPrefix("--qa-space-drag=") || args[1].hasPrefix("--qa-card-drag=")
-                || args[1].hasPrefix("--qa-card-drop=") || args[1].hasPrefix("--qa-swipe=") {
+                || args[1].hasPrefix("--qa-card-drop=") || args[1].hasPrefix("--qa-swipe=")
+                || args[1].hasPrefix("--qa-swipe-active=") || args[1].hasPrefix("--qa-swipe-session=") {
                 return args[1]
             }
             #endif

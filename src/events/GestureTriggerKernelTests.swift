@@ -328,4 +328,92 @@ final class GestureTriggerKernelTests: XCTestCase {
         XCTAssertEqual(kernel.handle(frame(moved(Self.fourFingers, x: 0.5, y: 0.54), swipe: .down)), .ignore)
         XCTAssertEqual(kernel.handle(frame(moved(Self.fourFingers, x: 0.5, y: 0.48), swipe: .down)), .trigger)
     }
+
+    // MARK: - H. Swipes across the OPEN switcher (step, and four fingers up to leave)
+
+    private func travel(_ x: CGFloat, _ y: CGFloat) -> NSPoint { NSPoint(x: x, y: y) }
+
+    /// Horizontal travel steps the selection either way, at any finger count.
+    func testHorizontalSwitcherSwipeSteps() {
+        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(0.1, 0), fingersDown: 4), .cycle(.right))
+        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(-0.1, 0), fingersDown: 4), .cycle(.left))
+        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(0.1, 0), fingersDown: 2), .cycle(.right))
+    }
+
+    /// Downwards keeps stepping: only the upward direction gained a meaning, so the existing vertical stepping is
+    /// untouched for the way most people swipe.
+    func testDownwardSwitcherSwipeStillSteps() {
+        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(0, -0.1), fingersDown: 4), .cycle(.down))
+        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(0, -0.1), fingersDown: 3), .cycle(.down))
+    }
+
+    /// An upward swipe with any finger count but four steps, so a resting thumb changing the count degrades a dismissal
+    /// into a step rather than the other way round.
+    func testUpwardSwitcherSwipeStepsWithoutExactlyFourFingers() {
+        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(0, 0.1), fingersDown: 3), .cycle(.up))
+        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(0, 0.1), fingersDown: 5), .cycle(.up))
+        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(0, 0.1), fingersDown: 2), .cycle(.up))
+    }
+
+    /// The dominant axis decides, so a sloppy diagonal leaves the switcher only when the vertical travel is strictly
+    /// greater — an ambiguous swipe must never be the one that acts.
+    func testSwitcherSwipeTakesTheDominantAxis() {
+        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(0.12, 0.05), fingersDown: 4), .cycle(.right))
+        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(0.05, 0.12), fingersDown: 4), .dismiss)
+        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(0.08, 0.08), fingersDown: 4), .cycle(.right))
+    }
+
+    /// Four fingers upwards, past the threshold, leave the switcher.
+    func testFourFingerUpwardSwitcherSwipeLeaves() {
+        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(0, 0.05), fingersDown: 4), .dismiss)
+    }
+
+    /// Short of the threshold nothing happens, and the threshold itself is not a swipe yet.
+    func testSwitcherSwipeNeedsTravel() {
+        XCTAssertNil(SwitcherSwipeKernel.action(travel: .zero, fingersDown: 4))
+        XCTAssertNil(SwitcherSwipeKernel.action(travel: travel(0, 0.02), fingersDown: 4))
+        XCTAssertNil(SwitcherSwipeKernel.action(travel: travel(0, SwitcherSwipeKernel.minDistance), fingersDown: 4))
+        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(0, SwitcherSwipeKernel.minDistance + 0.001),
+            fingersDown: 4), .dismiss)
+    }
+
+    /// A long upward drag is one gesture, so it leaves once; further travel in the same stroke does nothing.
+    func testALongUpwardDragLeavesOnlyOnce() {
+        let tracker = SwitcherSwipeTracker()
+        let down = Set(Self.fourFingers)
+        func frame(_ y: CGFloat, _ isBegan: Bool = false) -> [GestureTouch] {
+            Self.fourFingers.map { GestureTouch(id: $0, position: NSPoint(x: 0.5, y: y), isBegan: isBegan) }
+        }
+        XCTAssertNil(tracker.action(activeTouches: frame(0.5, true), touchesDownIds: down, fingersDown: 4))
+        XCTAssertEqual(tracker.action(activeTouches: frame(0.55), touchesDownIds: down, fingersDown: 4), .dismiss)
+        XCTAssertNil(tracker.action(activeTouches: frame(0.65), touchesDownIds: down, fingersDown: 4))
+        XCTAssertNil(tracker.action(activeTouches: frame(0.75), touchesDownIds: down, fingersDown: 4))
+    }
+
+    /// Lifting the fingers arms it again, so a user who stayed (a step, then a swipe down) can still leave.
+    func testLiftingTheFingersArmsAnotherDismissal() {
+        let tracker = SwitcherSwipeTracker()
+        let down = Set(Self.fourFingers)
+        func frame(_ y: CGFloat, _ isBegan: Bool = false) -> [GestureTouch] {
+            Self.fourFingers.map { GestureTouch(id: $0, position: NSPoint(x: 0.5, y: y), isBegan: isBegan) }
+        }
+        XCTAssertNil(tracker.action(activeTouches: frame(0.5, true), touchesDownIds: down, fingersDown: 4))
+        XCTAssertEqual(tracker.action(activeTouches: frame(0.55), touchesDownIds: down, fingersDown: 4), .dismiss)
+        // One finger left is pointer mode: the session is over.
+        XCTAssertNil(tracker.action(activeTouches: frame(0.55), touchesDownIds: ["A"], fingersDown: 1))
+        XCTAssertNil(tracker.action(activeTouches: frame(0.5, true), touchesDownIds: down, fingersDown: 4))
+        XCTAssertEqual(tracker.action(activeTouches: frame(0.55), touchesDownIds: down, fingersDown: 4), .dismiss)
+    }
+
+    /// Stepping never spends the dismissal: a horizontal step followed by an upward swipe still leaves.
+    func testSteppingDoesNotSpendTheDismissal() {
+        let tracker = SwitcherSwipeTracker()
+        let down = Set(Self.fourFingers)
+        func frame(_ x: CGFloat, _ y: CGFloat, _ isBegan: Bool = false) -> [GestureTouch] {
+            Self.fourFingers.map { GestureTouch(id: $0, position: NSPoint(x: x, y: y), isBegan: isBegan) }
+        }
+        XCTAssertNil(tracker.action(activeTouches: frame(0.5, 0.5, true), touchesDownIds: down, fingersDown: 4))
+        XCTAssertEqual(tracker.action(activeTouches: frame(0.56, 0.5), touchesDownIds: down, fingersDown: 4), .cycle(.right))
+        XCTAssertEqual(tracker.action(activeTouches: frame(0.56, 0.58), touchesDownIds: down, fingersDown: 4), .dismiss)
+    }
 }

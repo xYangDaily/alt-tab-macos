@@ -267,3 +267,81 @@ final class GestureTriggerKernel {
         return true
     }
 }
+
+/// What a swipe across the open switcher does.
+enum SwitcherSwipeAction: Equatable {
+    case cycle(CycleDirection)
+    /// Leave the switcher without focusing anything: the release is abandoned, exactly like pressing the cancel key.
+    /// `CycleDirection` is the arrow keys' own vocabulary, so a step here means what a key press means.
+    case dismiss
+}
+
+/// Decides what a swipe across the open switcher means, from how far the fingers travelled and how many are down.
+///
+/// Horizontal swipes step the selection, and so do vertical ones — except a **four-finger upward** swipe, which leaves
+/// the switcher. Four is the count macOS itself uses for its vertical gestures, so it reads as a deliberate press rather
+/// than a scroll. Up is the direction that carries the gesture's intent: the fingers move the way the panel goes when it
+/// is dismissed, off the top of the screen.
+///
+/// Leaving is not destructive: it is the trackpad's version of the cancel shortcut, and the window that was selected is
+/// simply not focused. A finger-count mismatch therefore degrades to a step rather than to anything else.
+///
+/// Lives here rather than in its own file so the same code is compiled into the app and the test target, which is what
+/// makes the gesture testable without a trackpad.
+enum SwitcherSwipeKernel {
+    /// The finger count that turns an upward swipe into a dismissal.
+    static let dismissFingers = 4
+    /// Travel, as a fraction of the trackpad surface, below which a swipe has not happened yet — the value the step
+    /// gesture has always used.
+    static let minDistance: CGFloat = 0.03
+
+    /// The action a swipe of `travel` means, or `nil` when it has not travelled far enough to mean anything.
+    static func action(travel: NSPoint, fingersDown: Int) -> SwitcherSwipeAction? {
+        let (absX, absY) = (abs(travel.x), abs(travel.y))
+        guard max(absX, absY) > minDistance else { return nil }
+        // A tie counts as horizontal: the axis the fingers are equally committed to is the one that only steps, so an
+        // ambiguous swipe never leaves the switcher.
+        if absX >= absY { return .cycle(travel.x < 0 ? .left : .right) }
+        // `normalizedPosition.y` grows towards the top of the trackpad, so an upward swipe is a positive travel.
+        if fingersDown == dismissFingers && travel.y > 0 { return .dismiss }
+        return .cycle(travel.y < 0 ? .down : .up)
+    }
+}
+
+/// Applies `SwitcherSwipeKernel` to the fingers of one switcher session.
+///
+/// Dismissing fires **once per finger-down session**: a long downward drag is one gesture, so overshooting it cannot
+/// leave twice. The session arms again as soon as the fingers lift, which is what a user who stayed in the switcher
+/// (a step, then a swipe down) needs.
+final class SwitcherSwipeTracker {
+    private let tracker = GestureTracker()
+    private var dismissArmed = true
+
+    /// The action this frame performs, or `nil` for a frame that only re-bases the measurement.
+    func action(activeTouches: [GestureTouch], touchesDownIds: Set<String>, fingersDown: Int) -> SwitcherSwipeAction? {
+        tracker.prune(toTouchesDown: touchesDownIds)
+        guard fingersDown > 1 else {
+            endSession()
+            return nil
+        }
+        guard !tracker.isNewGesture(activeTouches) else { return nil }
+        let travel = tracker.averageDistance(activeTouches)
+        guard let action = SwitcherSwipeKernel.action(travel: travel, fingersDown: fingersDown) else { return nil }
+        if action == .dismiss {
+            guard dismissArmed else { return nil }
+            dismissArmed = false
+        }
+        tracker.rebase(activeTouches, horizontally: abs(travel.x) >= abs(travel.y))
+        return action
+    }
+
+    func reset() {
+        dismissArmed = true
+        tracker.reset()
+    }
+
+    /// Down to one finger is pointer mode, not a gesture: the session is over and the next swipe starts clean.
+    private func endSession() {
+        reset()
+    }
+}

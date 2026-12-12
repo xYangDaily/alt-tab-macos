@@ -102,6 +102,9 @@ Per event, while the switcher is closed:
 
 Constants: `minSwipeDistance` 0.015, `maxSwipeDistanceInWrongDirection` 0.1.
 
+For a swipe while the switcher is already open, the constants are `SwitcherSwipeKernel.minDistance` 0.03 and
+`SwitcherSwipeKernel.dismissFingers` 4; see group H.
+
 ### `Frame.swipe`: axis, and optionally direction
 
 `Swipe` is `.horizontal`, `.vertical`, `.up` or `.down`. The first two accept either direction along
@@ -186,3 +189,25 @@ Mirrors `GestureTriggerKernelTests.swift` 1:1.
   a swipe.
 - **testTurningAroundStillCompletesTheSwipe** — starting off the wrong way does not cancel; reversing
   within the same session completes it.
+
+### H. Swipes across the OPEN switcher (step, and four fingers up to leave)
+
+The same file also carries `SwitcherSwipeKernel` / `SwitcherSwipeTracker`, the decisions for a swipe while the
+switcher is up. They live here so the app and the test target compile one copy. Horizontal and vertical
+swipes step the selection as they always have; **four fingers upwards leave the switcher** without focusing
+anything — the trackpad's version of the cancel key, which `NavigationSwipeDetector` runs as `App.hideUi()`.
+Upwards is the direction that matches the gesture: the fingers move the way the panel goes when it is
+dismissed. Downwards keeps stepping, which is the direction most people already use to move through rows.
+
+- **testHorizontalSwitcherSwipeSteps** — horizontal travel steps either way, at any finger count.
+- **testDownwardSwitcherSwipeStillSteps** — downwards keeps stepping with four fingers and with three.
+- **testUpwardSwitcherSwipeStepsWithoutExactlyFourFingers** — two, three and five fingers step upward, so a restless
+  thumb degrades a dismissal into a step.
+- **testSwitcherSwipeTakesTheDominantAxis** — mostly-horizontal steps horizontally; mostly-vertical leaves; an exact
+  diagonal counts as horizontal and only steps.
+- **testFourFingerUpwardSwitcherSwipeLeaves** — four fingers up past the threshold leave the switcher.
+- **testSwitcherSwipeNeedsTravel** — no travel, 2% travel and exactly 3% answer `nil`; a hair past 3% leaves.
+- **testALongUpwardDragLeavesOnlyOnce** — further travel within one stroke does nothing more.
+- **testLiftingTheFingersArmsAnotherDismissal** — a finger count down to one ends the session, and the next swipe
+  leaves again.
+- **testSteppingDoesNotSpendTheDismissal** — a horizontal step followed by an upward swipe still leaves.
