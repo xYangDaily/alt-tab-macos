@@ -127,6 +127,34 @@ enum YabaiBridge {
         }
     }
 
+    /// Creates a desktop and moves a window into it, which is what dropping a card on the control past the last desktop
+    /// asks for. The window has to be told an index, and a new desktop's index is only known once it exists, so this is
+    /// create-then-read-then-move rather than one command.
+    static func createSpace(withWindow wid: CGWindowID, then: @escaping (Bool, String) -> Void) {
+        guard let executable = executableURL else { return then(false, "no yabai executable found") }
+        queue.async {
+            guard probe(executable) else {
+                return then(false, "yabai is not answering; start its daemon (yabai --start-service)")
+            }
+            run(executable, ["-m", "query", "--spaces"]) { read, before in
+                guard read, let existing = spaceIndexes(before) else {
+                    return then(false, "could not read the desktops from yabai")
+                }
+                run(executable, ["-m", "space", "--create"]) { created, message in
+                    guard created else { return then(false, message) }
+                    run(executable, ["-m", "query", "--spaces"]) { listed, after in
+                        guard listed, let indexes = spaceIndexes(after),
+                              let added = indexes.keys.first(where: { existing[$0] == nil }),
+                              let index = indexes[added] else {
+                            return then(false, "yabai did not report the desktop it just created")
+                        }
+                        run(executable, ["-m", "window", wid.description, "--space", index.description], then: then)
+                    }
+                }
+            }
+        }
+    }
+
     /// Destroys the desktop holding `spaceId`, which macOS does by moving its windows to the desktop next to it. It
     /// refuses on the last desktop of a display, on a fullscreen Space, and while the display animates or Mission
     /// Control is open; yabai's message says which.

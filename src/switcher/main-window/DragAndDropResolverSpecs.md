@@ -92,6 +92,11 @@ Mirrors `DragAndDropResolverTests.swift` 1:1.
 - **testWindowDragNeedsAMovableWindowAndBothSpaces** — a fullscreen window, or a missing source/target Space, rejects it.
 
 ### G. Moving a whole Space by its title bar
+Dropped on the control past the last desktop instead of on a column, the card asks for a desktop of its own: yabai
+creates one and the window is moved into it, which is why that control is also the way to split a crowded desktop
+without going to Mission Control first. There is no column to aim at until it exists, so the card stays where it was
+released and the grid shows it in the new column once the topology and the window's membership have been read back.
+
 The desktop a card is dropped on is read from the pointer's column, never from the card under it: the dragged card
 follows the pointer, so asking what is under the cursor would always answer with the desktop it came from. A desktop is
 a column band, so releasing over its top edge, its cards or the blank strip below them all move the window there.

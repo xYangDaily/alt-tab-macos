@@ -137,7 +137,8 @@ Coverage spans the grid, tile presentation and the actual AppKit panel.
   cards below it are windows, so a title bar is the only place a "move this desktop" gesture can start. The block
   belongs to the column's Space for every other purpose too — a card released on it moves to that desktop — so the two
   areas resolve to the same Space and only the gesture that starts on the block is told apart.
-- **One column belongs to no Space: the control that adds one** — it is reported as
+- **One column belongs to no Space: the control that adds one** — a card dropped across its band asks for a new desktop
+  for that window, so it takes the whole band rather than the drawn control. It is reported as
   `addSpaceFrame` instead of entering `columnFrames`. It is where a desktop is created, matching where desktops are
   otherwise managed; it is deliberately narrow, since a column-wide outline would read as a desktop with no window.
 - **testDesktopColumnsGroupAndRepeatWindows** — source indexes repeat across ordered desktop columns and

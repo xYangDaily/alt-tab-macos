@@ -188,6 +188,7 @@ class CursorEvents {
         TilesView.updateWindowDrag(pointer: location)
         let target = TilesView.spaceId(inColumnBandAt: location)
         TilesView.setWindowDropTarget(spaceId: target == tile.spaceId ? nil : target)
+        TilesView.setAddSpacePressed(TilesView.isAddSpaceBand(at: location))
     }
 
     /// A grabbed title bar carries its desktop sideways: the column under the pointer is where it would land, and the
@@ -230,6 +231,22 @@ class CursorEvents {
         if !mouseDownAddSpace && mouseDownCloseSpaceId == nil {
             mouseDownTitleBarColumn = TilesView.titleBarColumn(at: location)
         }
+    }
+
+    /// Creates a desktop for the dropped window. The desktop does not exist yet, so there is no column to settle into:
+    /// the card stays under the pointer and the grid, once the new desktop is known, shows it in its new column.
+    private static func moveToNewSpace(_ wid: CGWindowID, _ window: Window) -> Bool {
+        TilesView.settleWindowDrag(landingSpaceId: nil, holdingInPlace: true)
+        YabaiBridge.createSpace(withWindow: wid) { created, message in
+            if !created {
+                Logger.error { "could not move \(window.title) to a new Space: \(message)" }
+                DispatchQueue.main.async { App.refreshAfterSpaceChange() }
+                return
+            }
+            // The topology and the window's membership both changed; this reads them back and repaints when it lands.
+            DispatchQueue.main.async { Applications.syncSpacesState() }
+        }
+        return true
     }
 
     /// A click on the control past the last desktop adds one. Like every other click in the grid it is answered here,
@@ -289,13 +306,19 @@ class CursorEvents {
     }
 
     /// Releases a dragged card at `location`, in the grid's coordinates: moves its window to that desktop when the
-    /// release is a move — over empty space as much as over a card — and settles the card either way.
+    /// release is a move — over empty space as much as over a card — and settles the card either way. Released on the
+    /// control past the last desktop, it asks for a new desktop to be created for the window.
     static func dropCard(at location: CGPoint, dragDistance: CGFloat) -> Bool {
         guard let source = mouseDownTarget as? TileView, let window = source.window_,
               window === mouseDownWindow, let wid = window.cgWindowId,
-              let destination = DragAndDropResolver.destinationSpace(sourceSpaceId: source.spaceId,
+              dragDistance >= DragAndDropResolver.windowDragThreshold, !window.isFullscreen else {
+            TilesView.settleWindowDrag(landingSpaceId: nil)
+            return false
+        }
+        if TilesView.isAddSpaceBand(at: location) { return moveToNewSpace(wid, window) }
+        guard let destination = DragAndDropResolver.destinationSpace(sourceSpaceId: source.spaceId,
                   targetSpaceId: TilesView.spaceId(inColumnBandAt: location), dragDistance: dragDistance,
-                  canMoveWindow: !window.isFullscreen),
+                  canMoveWindow: true),
               let destinationIndex = Spaces.idsAndIndexes.first(where: { $0.0 == destination })?.1 else {
             TilesView.settleWindowDrag(landingSpaceId: nil)
             return false

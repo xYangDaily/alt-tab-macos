@@ -859,6 +859,13 @@ class TilesView {
         titleBarFrames.firstIndex { $0.contains(location) }
     }
 
+    /// Whether the point is across the control that adds a desktop. A click has to land on the control itself, but a
+    /// card dropped anywhere across its band asks for a new desktop, exactly as a column's whole band is one desktop.
+    static func isAddSpaceBand(at location: CGPoint) -> Bool {
+        guard let frame = addSpaceFrame else { return false }
+        return location.x >= frame.minX && location.x <= frame.maxX
+    }
+
     static func isAddSpaceControl(at location: CGPoint) -> Bool {
         addSpaceFrame?.contains(location) ?? false
     }
@@ -1043,10 +1050,13 @@ class TilesView {
     /// Puts the card down. Dropped on another desktop it animates into that column, which is where the grid will show it
     /// once the move lands; dropped anywhere else it goes back to the slot it came from. Until then it stays under the
     /// pointer, so a refused move (yabai says why in the log) is followed by the layout putting it back.
+    /// `holdingInPlace` is for a drop that has no slot to aim at yet — a desktop that is about to be created: the card
+    /// stays where it was released, and the columns keep the room they made, until the layout that follows decides.
     @discardableResult
-    static func settleWindowDrag(landingSpaceId: UInt64?) -> CGPoint? {
+    static func settleWindowDrag(landingSpaceId: UInt64?, holdingInPlace: Bool = false) -> CGPoint? {
         guard let drag = windowDrag else { return nil }
         windowDrag = nil
+        guard !holdingInPlace else { return nil }
         let landing = landingSpaceId.flatMap { _ in landingOrigin(drag) }
         if landing == nil {
             // Not a move: the columns that made room have to take their cards back before the card goes home.
