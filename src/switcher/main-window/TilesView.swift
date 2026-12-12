@@ -872,6 +872,18 @@ class TilesView {
     }
     #endif
 
+    /// The Space whose **empty** part the point falls in: the strip below a column's cards, or the whole slot of a
+    /// desktop with no window. `nil` over a card, a title bar or the padding between columns, so a click there keeps
+    /// whatever meaning it already had. Used to make a click on empty space switch to that desktop.
+    static func blankSpaceId(at location: CGPoint) -> UInt64? {
+        let columnsWithCards = (0..<min(columnSpaceIds.count, blankColumnFrames.count)).compactMap { index -> UInt64? in
+            guard let blank = blankColumnFrames[index], blank.contains(location) else { return nil }
+            return columnSpaceIds[index]
+        }
+        if let spaceId = columnsWithCards.first { return spaceId }
+        return spaceSlotViews.first { !$0.isHidden && $0.superview != nil && $0.frame.contains(location) }?.spaceId
+    }
+
     /// The Space the point falls in, in the overlay's coordinates: anywhere in a desktop's column counts, not just on
     /// a card, so the blank space below the cards is as good a target as a card is. The title bar above the column
     /// belongs to the same Space, so a card released there lands on that desktop rather than nowhere.

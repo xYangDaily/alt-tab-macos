@@ -93,6 +93,27 @@ enum DragAndDropResolver {
         centers.filter { $0 < draggedCenter }.count
     }
 
+    /// What a click on a desktop's empty space does.
+    enum BlankClick: Equatable {
+        /// Empty space of another desktop: switch to it, then dismiss.
+        case switchTo(UInt64)
+        /// Empty space of the desktop already on screen: dismiss without focusing anything, like the cancel key. There is
+        /// no desktop to move to, but the click still means "nothing here, so put the switcher away" — leaving the panel
+        /// up would read as the click having been ignored.
+        case dismiss
+    }
+
+    /// What a click on empty space means, given where its press landed and where it was released. `nil` when the click
+    /// did not happen on empty space at all, or when the pointer travelled far enough to be a drag.
+    ///
+    /// The press has to start on empty space as well: a card dragged into another desktop's blank area is a window
+    /// move, not a desktop switch.
+    static func blankClick(pressedOnEmptySpace: Bool, releasedSpaceId: UInt64?, currentSpaceId: UInt64?,
+                           dragDistance: CGFloat) -> BlankClick? {
+        guard pressedOnEmptySpace, dragDistance < windowDragThreshold, let releasedSpaceId else { return nil }
+        return releasedSpaceId == currentSpaceId ? .dismiss : .switchTo(releasedSpaceId)
+    }
+
     /// The desktop pair a title-bar drag moves: the grabbed Space, and the one whose column it was released on. `nil`
     /// means "not a reorder" — the press did not grab a bar, the pointer never travelled, or it came back to the same
     /// column, which is a click on the handle rather than a move.

@@ -127,6 +127,9 @@ class CliServer {
         if rawValue.hasPrefix("--qa-control-click=") {
             return qaControlClick(String(rawValue.dropFirst("--qa-control-click=".count)))
         }
+        if rawValue.hasPrefix("--qa-space-click=") {
+            return qaSpaceClick(String(rawValue.dropFirst("--qa-space-click=".count)))
+        }
         if rawValue.hasPrefix("--qa-swipe-session=") {
             return qaSwipeSession(String(rawValue.dropFirst("--qa-swipe-session=".count)))
         }
@@ -597,6 +600,28 @@ class CliServer {
         return QaSwipeSession(steps: NavigationSwipeDetector.qaSwipeSession(travel, fingers: fingers))
     }
 
+    private struct QaSpaceClick: Codable {
+        /// The desktop whose empty space the point is over, and the one that was current before the click.
+        var blankSpaceId: UInt64?
+        var currentSpaceId: UInt64
+        /// Whether the click was acted on at all — switched to another desktop, or dismissed on this one.
+        var handled: Bool
+    }
+
+    /// Runs a click on empty space through the production handler (`--qa-space-click=<x>,<y>`), after pressing there, so
+    /// the "the press must not have grabbed anything" rule is exercised rather than bypassed.
+    private static func qaSpaceClick(_ argument: String) -> Codable {
+        let coordinates = argument.split(separator: ",").compactMap { Double($0) }
+        guard coordinates.count == 2 else { return error }
+        let location = CGPoint(x: coordinates[0], y: coordinates[1])
+        CursorEvents.armGesture(at: location)
+        let blank = TilesView.blankSpaceId(at: location)
+        let current = Spaces.currentSpaceId
+        let handled = CursorEvents.switchSpaceFromBlankClick(at: location, dragDistance: 0)
+        CursorEvents.resetWindowDragState()
+        return QaSpaceClick(blankSpaceId: blank, currentSpaceId: current, handled: handled)
+    }
+
     private struct QaActiveSwipe: Codable {
         /// The action the swipe resolved to, or nil when it was too short to be one.
         var action: String?
@@ -952,7 +977,8 @@ class CliClient {
                 || args[1].hasPrefix("--qa-title-reorder=") || args[1].hasPrefix("--qa-control-click=")
                 || args[1].hasPrefix("--qa-space-drag=") || args[1].hasPrefix("--qa-card-drag=")
                 || args[1].hasPrefix("--qa-card-drop=") || args[1].hasPrefix("--qa-swipe=")
-                || args[1].hasPrefix("--qa-swipe-active=") || args[1].hasPrefix("--qa-swipe-session=") {
+                || args[1].hasPrefix("--qa-swipe-active=") || args[1].hasPrefix("--qa-swipe-session=")
+                || args[1].hasPrefix("--qa-space-click=") {
                 return args[1]
             }
             #endif

@@ -231,4 +231,44 @@ final class DragAndDropResolverTests: XCTestCase {
         XCTAssertEqual(DragAndDropResolver.dragOver(hasTarget: true, pastDeadzone: true, targetChanged: false, movedBeyondResetRadius: false), .track(restartTimer: false))
         XCTAssertEqual(DragAndDropResolver.dragOver(hasTarget: true, pastDeadzone: true, targetChanged: false, movedBeyondResetRadius: true), .track(restartTimer: true))
     }
+
+    // MARK: - H. Clicking a desktop's empty space
+
+    /// A click that starts and ends on empty space of another desktop switches to it.
+    func testClickOnAnotherDesktopsEmptySpaceSwitches() {
+        XCTAssertEqual(DragAndDropResolver.blankClick(pressedOnEmptySpace: true, releasedSpaceId: 9,
+            currentSpaceId: 3, dragDistance: 0), .switchTo(9))
+    }
+
+    /// The press has to start on empty space too: a card dragged out of its column and released in another one's blank
+    /// area is a window move, and must not also switch desktop.
+    func testCardDraggedIntoBlankSpaceDoesNotSwitch() {
+        XCTAssertNil(DragAndDropResolver.blankClick(pressedOnEmptySpace: false, releasedSpaceId: 9,
+            currentSpaceId: 3, dragDistance: 0))
+    }
+
+    /// Travel past the drag threshold is a drag, not a click.
+    func testSwipeAcrossBlankSpaceDoesNotSwitch() {
+        XCTAssertNil(DragAndDropResolver.blankClick(pressedOnEmptySpace: true, releasedSpaceId: 9,
+            currentSpaceId: 3, dragDistance: DragAndDropResolver.windowDragThreshold))
+    }
+
+    /// Clicking the desktop already on screen dismisses the switcher: there is nowhere to move to, and the click still
+    /// means "nothing here, put it away". Leaving the panel up read as the click having been ignored.
+    func testClickOnTheCurrentDesktopsEmptySpaceDismisses() {
+        XCTAssertEqual(DragAndDropResolver.blankClick(pressedOnEmptySpace: true, releasedSpaceId: 3,
+            currentSpaceId: 3, dragDistance: 0), .dismiss)
+    }
+
+    /// A dismiss needs no destination, so it survives a desktop list the app could not read — the release is local.
+    func testClickOnBlankSpaceDismissesWithoutAKnownDesktop() {
+        XCTAssertEqual(DragAndDropResolver.blankClick(pressedOnEmptySpace: true, releasedSpaceId: 3,
+            currentSpaceId: nil, dragDistance: 0), .switchTo(3))
+    }
+
+    /// Off empty space entirely — a card, a title bar, the padding between columns — there is no desktop to act on.
+    func testClickOffEmptySpaceDoesNothing() {
+        XCTAssertNil(DragAndDropResolver.blankClick(pressedOnEmptySpace: true, releasedSpaceId: nil,
+            currentSpaceId: 3, dragDistance: 0))
+    }
 }

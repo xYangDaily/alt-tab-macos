@@ -155,6 +155,27 @@ enum YabaiBridge {
         }
     }
 
+    /// Switches to the desktop holding `spaceId`. Like every structural Space operation this is executed by the
+    /// scripting addition inside Dock: measured on 26.7.3, macOS exports no private API for it any more
+    /// (`SLSManagedDisplaySetCurrentSpace` does not even link), so yabai is the only path.
+    ///
+    /// `--focus` takes its selector *after* the flag (`space --focus 3`), unlike `--move` and `--destroy`. Getting that
+    /// the wrong way round answers "value '' is not a valid option for SPACE_SEL".
+    static func focusSpace(spaceId: UInt64, then: @escaping (Bool, String) -> Void) {
+        guard let executable = executableURL else { return then(false, "no yabai executable found") }
+        queue.async {
+            guard probe(executable) else {
+                return then(false, "yabai is not answering; start its daemon (yabai --start-service)")
+            }
+            run(executable, ["-m", "query", "--spaces"]) { succeeded, output in
+                guard succeeded, let indexes = spaceIndexes(output), let index = indexes[spaceId] else {
+                    return then(false, "yabai does not know that desktop")
+                }
+                run(executable, ["-m", "space", "--focus", index.description], then: then)
+            }
+        }
+    }
+
     /// Destroys the desktop holding `spaceId`, which macOS does by moving its windows to the desktop next to it. It
     /// refuses on the last desktop of a display, on a fullscreen Space, and while the display animates or Mission
     /// Control is open; yabai's message says which.

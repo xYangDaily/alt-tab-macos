@@ -146,6 +146,10 @@ class CursorEvents {
         if clickDestroySpace(at: overlayLocation(screenPoint)) { return nil }
         if reorderSpaceByTitleBar(fromColumn: mouseDownTitleBarColumn, at: overlayLocation(screenPoint),
             dragDistance: dragDistance(screenPoint)) { return nil }
+        if switchSpaceFromBlankClick(at: overlayLocation(screenPoint), dragDistance: dragDistance(screenPoint)) {
+            mouseDownTarget = nil
+            return nil
+        }
         if moveWindowToSpace(at: screenPoint) { return nil }
         let downTarget = mouseDownTarget
         mouseDownTarget = nil
@@ -304,6 +308,27 @@ class CursorEvents {
 
     /// A release over a tile of another Space moves the pressed window there. Returns false for anything that is not a
     /// Space move, so the release keeps its click meaning.
+    /// A plain click on a desktop's empty space — the strip below its cards, or the slot of a desktop with no window —
+    /// switches to that desktop, or, on the desktop already on screen, just dismisses the switcher without focusing
+    /// anything. Nothing was grabbed, so the release is not a drop; the press has to have started on empty space as
+    /// well, or a card dragged into the blank area would switch desktop instead of moving its window.
+    static func switchSpaceFromBlankClick(at location: CGPoint, dragDistance: CGFloat) -> Bool {
+        let pressedOnEmptySpace = mouseDownTarget == nil && mouseDownTitleBarColumn == nil && !mouseDownAddSpace
+            && mouseDownCloseSpaceId == nil
+        guard let click = DragAndDropResolver.blankClick(pressedOnEmptySpace: pressedOnEmptySpace,
+            releasedSpaceId: TilesView.blankSpaceId(at: location), currentSpaceId: Spaces.currentSpaceId,
+            dragDistance: dragDistance) else { return false }
+        // The panel goes first in both cases: what it lists belongs to the desktop being left, and a dismissal must not
+        // wait on a process round trip.
+        App.hideUi()
+        guard case .switchTo(let spaceId) = click else { return true }
+        YabaiBridge.focusSpace(spaceId: spaceId) { focused, message in
+            guard !focused else { return }
+            Logger.error { "could not switch to the Space \(spaceId): \(message)" }
+        }
+        return true
+    }
+
     private static func moveWindowToSpace(at screenPoint: CGPoint) -> Bool {
         dropCard(at: overlayLocation(screenPoint), dragDistance: dragDistance(screenPoint))
     }

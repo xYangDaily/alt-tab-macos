@@ -38,6 +38,13 @@ the global mouse tap must yield the drop's mouse-up (`passesThroughMouseUp`), an
   different Space, and a fullscreen window is left alone. A refused move logs yabai's own message and leaves the window
   where it is — it refuses windows it holds no accessibility reference for ("could not locate the window to act on!"),
   and says so when its daemon or scripting addition is missing.
+- **Clicking a desktop's empty space switches to it.** The strip below a column's cards, and the slot of a desktop
+  with no window, are large flat targets that did nothing; a click there now focuses that desktop (through yabai, since
+  macOS exports no API for it) and dismisses the switcher, because what it was listing belongs to the desktop being
+  left. The press has to start on empty space as well, so dragging a card into the blank area still moves the window
+  rather than switching desktop. **On the desktop already on screen the same click dismisses**, focusing nothing: there
+  is no desktop to move to, but the click still means "nothing here, put it away", and leaving the panel up reads as the
+  click having been ignored. The dismiss needs no yabai round trip, so it happens even when the desktop list is unknown.
 - **A title bar drags its whole Space.** The block above each column is the only handle a Space has: the column under
   it is the drop area for cards, so the two cannot share a hit test. Dragging the block sideways and releasing it on
   another column asks yabai to put that desktop where the pointer let go (`yabai -m space <from> --move <to>`). Those
@@ -127,3 +134,13 @@ Releasing on its own column is a click on the handle and puts everything back.
 - **testTitleBarDragBackOnItsOwnColumnDoesNotReorder** — releasing on the grabbed column is a click, not a move.
 - **testTitleBarDragBelowThresholdDoesNotReorder** — a shorter gesture stays a click on the handle.
 - **testTitleBarDragNeedsAColumnAtBothEnds** — a release between columns (no target column) is not a reorder.
+
+### H. Clicking a desktop's empty space
+- **testClickOnAnotherDesktopsEmptySpaceSwitches** — a click that starts and ends on another desktop's empty space
+  answers `.switchTo` that desktop.
+- **testCardDraggedIntoBlankSpaceDoesNotSwitch** — a press that grabbed a card is a window move, never a switch.
+- **testSwipeAcrossBlankSpaceDoesNotSwitch** — travel past the drag threshold is a drag, not a click.
+- **testClickOnTheCurrentDesktopsEmptySpaceDismisses** — clicking where you already are answers `.dismiss`.
+- **testClickOnBlankSpaceDismissesWithoutAKnownDesktop** — an unreadable current desktop still leaves the release a
+  switch, since only the dismiss case needs the comparison.
+- **testClickOffEmptySpaceDoesNothing** — nothing on empty space means no action.
