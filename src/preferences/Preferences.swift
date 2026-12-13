@@ -7,6 +7,7 @@ class Preferences {
         var values: [String: Any] = [
             "shortcutCount": "2",
             "nextWindowGesture": GesturePreference.disabled.indexAsString,
+            "switcherDismissGesture": SwitcherDismissGesture.fourFingerSwipeUp.indexAsString,
             "focusWindowShortcut": defaultShortcut(returnKeyEquivalent()),
             "previousWindowShortcut": defaultShortcut("⇧"),
             "cancelShortcut": defaultShortcut("⎋"),
@@ -93,6 +94,7 @@ class Preferences {
     static var holdShortcut: [Shortcut?] { (0..<shortcutCount).map { CachedUserDefaults.shortcut(indexToName("holdShortcut", $0)) } }
     static var nextWindowShortcut: [Shortcut?] { (0..<shortcutCount).map { CachedUserDefaults.shortcut(indexToName("nextWindowShortcut", $0)) } }
     static var nextWindowGesture: GesturePreference { CachedUserDefaults.macroPref("nextWindowGesture", GesturePreference.allCases) }
+    static var switcherDismissGesture: SwitcherDismissGesture { CachedUserDefaults.macroPref("switcherDismissGesture", SwitcherDismissGesture.allCases) }
     static var focusWindowShortcut: Shortcut? { CachedUserDefaults.shortcut("focusWindowShortcut") }
     static var previousWindowShortcut: Shortcut? { CachedUserDefaults.shortcut("previousWindowShortcut") }
     static var cancelShortcut: Shortcut? { CachedUserDefaults.shortcut("cancelShortcut") }

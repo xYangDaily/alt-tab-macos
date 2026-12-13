@@ -2,6 +2,8 @@
 "%@ — last seen %@" = "%1$@ — terakhir dilihat %2$@";
 "12 windows to browse" = "12 jendela untuk dilihat";
 "2 matching windows" = "2 jendela cocok";
+/* No comment provided by engineer. */
+"2-finger Tap" = "Ketuk 2 Jari";
 "3-finger Horizontal Swipe" = "Gesek Horizontal 3 Jari";
 "3-finger Vertical Swipe" = "Gesek Vertikal 3 Jari";
 "4-finger Horizontal Swipe" = "Gesek Horizontal 4 Jari";
@@ -47,6 +49,8 @@
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "AltTab akan menampilkan ikon status jika jendela saat ini diminimalkan atau dalam layar penuh.";
 "Always" = "Selalu";
 "Always send crash reports" = "Selalu kirim laporan kerusakan";
+/* No comment provided by engineer. */
+"Dismiss Gesture" = "Gestur menutup";
 "and press" = "lalu tekan";
 "Animations" = "Animasi";
 "App Icons" = "Ikon Aplikasi";

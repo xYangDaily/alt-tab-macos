@@ -139,6 +139,9 @@ class CliServer {
         if rawValue.hasPrefix("--qa-swipe=") {
             return qaSwipe(String(rawValue.dropFirst("--qa-swipe=".count)))
         }
+        if rawValue.hasPrefix("--qa-tap=") {
+            return qaTap(String(rawValue.dropFirst("--qa-tap=".count)))
+        }
         if rawValue.hasPrefix("--qa-card-drop=") {
             return qaCardDrop(String(rawValue.dropFirst("--qa-card-drop=".count)))
         }
@@ -641,15 +644,19 @@ class CliServer {
             default: return error
         }
         let fingers = parts.count > 1 ? Int(parts[1]) ?? 4 : 4
-        let action = SwitcherSwipeKernel.action(travel: travel, fingersDown: fingers)
+        let dismisses = SwitcherSwipeKernel.dismisses(travel: travel, fingersDown: fingers,
+                                                      gesture: Preferences.switcherDismissGesture)
         NavigationSwipeDetector.qaSwipe(travel, fingers: fingers)
-        let name: String?
-        switch action {
-            case .cycle(let direction)?: name = "cycle.\(direction)"
-            case .dismiss?: name = "dismiss"
-            case nil: name = nil
-        }
-        return QaActiveSwipe(action: name, fingers: fingers)
+        return QaActiveSwipe(action: dismisses ? "dismiss" : nil, fingers: fingers)
+    }
+
+    /// Runs a two-finger tap through the tracker (`--qa-tap=<x,y>:<durationMs>`), performing nothing. Reports what each
+    /// of the three frames of a tap decided, so "the tap is judged on the frame that lifts the fingers" is checkable.
+    private static func qaTap(_ argument: String) -> Codable {
+        let parts = argument.split(separator: ":")
+        let point = parts.first?.split(separator: ",").compactMap { Double($0) } ?? []
+        guard point.count == 2, let durationMs = parts.count > 1 ? Double(parts[1]) : 120 else { return error }
+        return NavigationSwipeDetector.qaTap(travel: NSPoint(x: point[0], y: point[1]), durationMs: durationMs)
     }
 
     private struct QaSwipe: Codable {
@@ -978,6 +985,7 @@ class CliClient {
                 || args[1].hasPrefix("--qa-space-drag=") || args[1].hasPrefix("--qa-card-drag=")
                 || args[1].hasPrefix("--qa-card-drop=") || args[1].hasPrefix("--qa-swipe=")
                 || args[1].hasPrefix("--qa-swipe-active=") || args[1].hasPrefix("--qa-swipe-session=")
+                || args[1].hasPrefix("--qa-tap=")
                 || args[1].hasPrefix("--qa-space-click=") {
                 return args[1]
             }

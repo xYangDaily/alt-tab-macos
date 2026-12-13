@@ -52,7 +52,7 @@ class PreferencesEvents {
         #else
         applyUpdatePolicyPreference()
         #endif
-        TrackpadEvents.toggle(Preferences.nextWindowGesture != .disabled)
+        TrackpadEvents.toggle(TrackpadEvents.gesturesNeeded())
         #if DEBUG
         guard !Preferences.qaPristine && !QaLifecycle.enabled else { return }
         #endif
@@ -78,7 +78,7 @@ class PreferencesEvents {
         ControlsTab.preferenceChanged(key)
         switch key {
         case "menubarIcon", "menubarIconShown": applyMenubarPreferencesIfReady()
-        case "nextWindowGesture": TrackpadEvents.toggle(Preferences.nextWindowGesture != .disabled)
+        case "nextWindowGesture", "switcherDismissGesture": TrackpadEvents.toggle(TrackpadEvents.gesturesNeeded())
         case "startAtLogin": LoginItem.applyCurrentPreference()
         case "updatePolicy": applyUpdatePolicyPreference()
         case let k where preferencesRequiringUiReset.contains(k): App.resetPreferencesDependentComponents()

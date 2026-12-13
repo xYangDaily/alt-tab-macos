@@ -370,6 +370,11 @@ class ControlsTab {
         let width = shortcutEditorContentWidth
         let triggerTable = TableGroupView(width: width)
         triggerTable.addRow(TableGroupView.Row(leftTitle: ShortcutEditor.triggerLabel, rightViews: [triggerContent]))
+        // What the fingers do while the switcher is open. A choice rather than a fixed gesture: four fingers up is
+        // Mission Control and four down is App Exposé, so which direction is free depends on the user's own setup.
+        let dismissDropdown = LabelAndControl.makeDropdown("switcherDismissGesture", SwitcherDismissGesture.allCases)
+        triggerTable.addRow(TableGroupView.Row(leftTitle: NSLocalizedString("Dismiss Gesture", comment: ""),
+                                              rightViews: [dismissDropdown]))
 
         // Section-level search registration: every pane's static strings go into the active
         // SettingsSearchIndex even though we haven't built the panes yet. This keeps the

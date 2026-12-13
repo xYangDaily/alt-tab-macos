@@ -190,24 +190,52 @@ Mirrors `GestureTriggerKernelTests.swift` 1:1.
 - **testTurningAroundStillCompletesTheSwipe** — starting off the wrong way does not cancel; reversing
   within the same session completes it.
 
-### H. Swipes across the OPEN switcher (step, and four fingers up to leave)
+### H. Fingers on the OPEN switcher: leaving it, and nothing else
 
-The same file also carries `SwitcherSwipeKernel` / `SwitcherSwipeTracker`, the decisions for a swipe while the
-switcher is up. They live here so the app and the test target compile one copy. Horizontal and vertical
-swipes step the selection as they always have; **four fingers upwards leave the switcher** without focusing
-anything — the trackpad's version of the cancel key, which `NavigationSwipeDetector` runs as `App.hideUi()`.
-Upwards is the direction that matches the gesture: the fingers move the way the panel goes when it is
-dismissed. Downwards keeps stepping, which is the direction most people already use to move through rows.
+The same file also carries `SwitcherSwipeKernel` / `SwitcherSwipeTracker` / `SwitcherDismissGesture`, the
+decisions for the fingers while the switcher is up. They live here so the app and the test target compile one
+copy.
 
-- **testHorizontalSwitcherSwipeSteps** — horizontal travel steps either way, at any finger count.
-- **testDownwardSwitcherSwipeStillSteps** — downwards keeps stepping with four fingers and with three.
-- **testUpwardSwitcherSwipeStepsWithoutExactlyFourFingers** — two, three and five fingers step upward, so a restless
-  thumb degrades a dismissal into a step.
-- **testSwitcherSwipeTakesTheDominantAxis** — mostly-horizontal steps horizontally; mostly-vertical leaves; an exact
-  diagonal counts as horizontal and only steps.
-- **testFourFingerUpwardSwitcherSwipeLeaves** — four fingers up past the threshold leave the switcher.
-- **testSwitcherSwipeNeedsTravel** — no travel, 2% travel and exactly 3% answer `nil`; a hair past 3% leaves.
+**Swiping no longer steps the selection.** The fingers that summoned the switcher are still on the trackpad,
+and a step from there fought the keys the user was already holding with the other hand: a swipe plus a key
+press produced a selection neither of them asked for. Leaving is the one thing the fingers can ask for that
+the keyboard cannot do with one hand, so it keeps a gesture — and which gesture it is, is
+`Preferences.switcherDismissGesture`:
+
+| Setting | Leaves when |
+|---|---|
+| `fourFingerSwipeUp` (default) | four fingers travel up past `minDistance`, vertically dominant |
+| `fourFingerSwipeDown` | the same, downwards |
+| `twoFingerTap` | two fingers land and lift inside `tapMaxDuration` with under `tapMaxTravel` of movement |
+| `disabled` | never |
+
+The direction is a choice because the system already takes four fingers up for Mission Control and four down
+for App Exposé: which one is free depends on the user's setup. The action is `App.hideUi()` — the trackpad's
+version of the cancel key, leaving without focusing anything.
+
+A tap is decided on the frame that **lifts** the fingers, which the swipe path never sees (by then there is
+nothing left to measure). `SwitcherSwipeTracker.tapEnded` therefore runs on every frame of the session and
+closes the tap when the count drops below two.
+
+- **testFourFingerUpwardSwipeLeaves** — up dismisses when chosen, and down does not.
+- **testFourFingerDownwardSwipeLeavesWhenChosen** — down dismisses when chosen, and up does not.
+- **testHorizontalSwipeDoesNothing** — sideways travel never acts, at any finger count or setting.
+- **testTwoFingerTapIsNotASwipe** — a two-finger swipe is not a tap, and a four-finger swipe is not one either.
+- **testASloppyDiagonalDoesNotLeave** — the vertical travel must strictly dominate; a tie does nothing.
+- **testSwipeNeedsTravel** — no travel, 2% and exactly 3% do not leave; a hair past 3% does.
+- **testSwipeNeedsExactlyFourFingers** — two, three and five fingers never leave, so a resting thumb degrades the
+  gesture into nothing.
+- **testTapWindows** — long, drifting, and three-finger presses are not taps.
+- **testTapNeedsItsOwnGestureSetting** — the tap only answers when it is the chosen gesture.
+
+### I. One finger-down session through the tracker
+
 - **testALongUpwardDragLeavesOnlyOnce** — further travel within one stroke does nothing more.
 - **testLiftingTheFingersArmsAnotherDismissal** — a finger count down to one ends the session, and the next swipe
   leaves again.
-- **testSteppingDoesNotSpendTheDismissal** — a horizontal step followed by an upward swipe still leaves.
+- **testASidewaysSwipeLeavesTheDismissalForLater** — a sideways swipe does not spend it; after lifting, a vertical
+  swipe still leaves.
+- **testTwoFingerTapLeavesOnLift** — a two-finger tap answers only on the frame that lifts the fingers, and only
+  when the setting asks for it.
+- **testASlowTwoFingerPressIsNotATap** — staying down past `tapMaxDuration` is not a tap.
+- **testATwoFingerDragIsNotATap** — drifting past `tapMaxTravel` is not a tap.

@@ -268,80 +268,129 @@ final class GestureTriggerKernel {
     }
 }
 
-/// What a swipe across the open switcher does.
-enum SwitcherSwipeAction: Equatable {
-    case cycle(CycleDirection)
-    /// Leave the switcher without focusing anything: the release is abandoned, exactly like pressing the cancel key.
-    /// `CycleDirection` is the arrow keys' own vocabulary, so a step here means what a key press means.
-    case dismiss
+/// What the fingers can do while the switcher is open.
+///
+/// Only leaving is left. The fingers that summoned the switcher are already on the trackpad, so anything else there
+/// competes with the keys the user is holding: stepping the selection from a swipe fought the arrow keys and made the
+/// selection unpredictable mid-gesture. Leaving is the one thing the fingers can ask for that the keyboard cannot do
+/// with one hand, which is why it gets a choice of its own — and why that choice is a preference: four fingers up is
+/// Mission Control and four down is App Exposé, so which direction is free depends on the user's own setup.
+enum SwitcherDismissGesture: CaseIterable, Equatable {
+    case disabled
+    case fourFingerSwipeUp
+    case fourFingerSwipeDown
+    case twoFingerTap
 }
 
-/// Decides what a swipe across the open switcher means, from how far the fingers travelled and how many are down.
+/// Decides what the fingers mean while the switcher is open: whether they ask to leave it.
 ///
-/// Horizontal swipes step the selection, and so do vertical ones — except a **four-finger upward** swipe, which leaves
-/// the switcher. Four is the count macOS itself uses for its vertical gestures, so it reads as a deliberate press rather
-/// than a scroll. Up is the direction that carries the gesture's intent: the fingers move the way the panel goes when it
-/// is dismissed, off the top of the screen.
-///
-/// Leaving is not destructive: it is the trackpad's version of the cancel shortcut, and the window that was selected is
-/// simply not focused. A finger-count mismatch therefore degrades to a step rather than to anything else.
+/// Nothing else is decided here any more. Swiping to step the selection fought the keys the user is already pressing —
+/// the fingers that summoned the switcher are still on the trackpad, and a swipe plus a key press produced a selection
+/// neither of them asked for. Leaving is the part the keyboard cannot do with one hand, so it keeps a gesture, and which
+/// gesture is `SwitcherDismissGesture` — a preference, because the directions that are free differ per user (the system
+/// takes four fingers up for Mission Control and four down for App Exposé).
 ///
 /// Lives here rather than in its own file so the same code is compiled into the app and the test target, which is what
 /// makes the gesture testable without a trackpad.
 enum SwitcherSwipeKernel {
-    /// The finger count that turns an upward swipe into a dismissal.
+    /// The finger count a swipe needs to leave: four is what macOS itself uses for its vertical gestures, so it reads as
+    /// a deliberate press rather than a scroll.
     static let dismissFingers = 4
-    /// Travel, as a fraction of the trackpad surface, below which a swipe has not happened yet — the value the step
-    /// gesture has always used.
+    /// Travel, as a fraction of the trackpad surface, below which a swipe has not happened yet.
     static let minDistance: CGFloat = 0.03
+    /// A tap is over in well under this, and inside this much travel; past either it was a swipe or a drag.
+    static let tapMaxDuration: TimeInterval = 0.3
+    static let tapMaxTravel: CGFloat = 0.02
 
-    /// The action a swipe of `travel` means, or `nil` when it has not travelled far enough to mean anything.
-    static func action(travel: NSPoint, fingersDown: Int) -> SwitcherSwipeAction? {
+    /// Whether a swipe of `travel`, with `fingersDown` fingers, asks to leave the switcher.
+    static func dismisses(travel: NSPoint, fingersDown: Int, gesture: SwitcherDismissGesture) -> Bool {
         let (absX, absY) = (abs(travel.x), abs(travel.y))
-        guard max(absX, absY) > minDistance else { return nil }
-        // A tie counts as horizontal: the axis the fingers are equally committed to is the one that only steps, so an
-        // ambiguous swipe never leaves the switcher.
-        if absX >= absY { return .cycle(travel.x < 0 ? .left : .right) }
+        // Vertical, and clearly so: a tie counts as horizontal, so an ambiguous swipe never dismisses.
+        guard fingersDown == dismissFingers, absY > minDistance, absY > absX else { return false }
         // `normalizedPosition.y` grows towards the top of the trackpad, so an upward swipe is a positive travel.
-        if fingersDown == dismissFingers && travel.y > 0 { return .dismiss }
-        return .cycle(travel.y < 0 ? .down : .up)
+        switch gesture {
+            case .fourFingerSwipeUp: return travel.y > 0
+            case .fourFingerSwipeDown: return travel.y < 0
+            case .twoFingerTap, .disabled: return false
+        }
+    }
+
+    /// Whether lifting the fingers ends a two-finger tap that asks to leave the switcher.
+    static func tapDismisses(peakFingers: Int, duration: TimeInterval, maxTravel: CGFloat,
+                             gesture: SwitcherDismissGesture) -> Bool {
+        gesture == .twoFingerTap && peakFingers == 2 && duration <= tapMaxDuration && maxTravel <= tapMaxTravel
     }
 }
 
 /// Applies `SwitcherSwipeKernel` to the fingers of one switcher session.
 ///
-/// Dismissing fires **once per finger-down session**: a long downward drag is one gesture, so overshooting it cannot
-/// leave twice. The session arms again as soon as the fingers lift, which is what a user who stayed in the switcher
-/// (a step, then a swipe down) needs.
+/// Dismissing fires **once per finger-down session**: a long drag is one gesture, so overshooting it cannot leave twice.
+/// The session arms again as soon as the fingers lift, which is what a user who stayed in the switcher needs.
 final class SwitcherSwipeTracker {
     private let tracker = GestureTracker()
+    /// Measures a tap's travel from where the fingers landed, which the swipe tracker cannot: it re-bases after every
+    /// swipe, so a tap that follows one would be measured from the wrong place.
+    private let tapTracker = GestureTracker()
     private var dismissArmed = true
+    private var tapPeakFingers = 0
+    private var tapStartedAt: TimeInterval?
+    private var tapMaxTravel: CGFloat = 0
 
-    /// The action this frame performs, or `nil` for a frame that only re-bases the measurement.
-    func action(activeTouches: [GestureTouch], touchesDownIds: Set<String>, fingersDown: Int) -> SwitcherSwipeAction? {
+    /// Whether this frame's fingers ask to leave the switcher. A frame that only re-bases the measurement answers false.
+    func shouldDismiss(activeTouches: [GestureTouch], touchesDownIds: Set<String>, fingersDown: Int,
+                       gesture: SwitcherDismissGesture, now: TimeInterval) -> Bool {
+        if tapEnded(activeTouches, touchesDownIds, fingersDown, gesture, now) { return true }
         tracker.prune(toTouchesDown: touchesDownIds)
+        // Down to one finger is pointer mode, not a gesture: the session is over and the next swipe starts clean.
         guard fingersDown > 1 else {
-            endSession()
-            return nil
+            reset()
+            return false
         }
-        guard !tracker.isNewGesture(activeTouches) else { return nil }
+        guard !tracker.isNewGesture(activeTouches) else { return false }
         let travel = tracker.averageDistance(activeTouches)
-        guard let action = SwitcherSwipeKernel.action(travel: travel, fingersDown: fingersDown) else { return nil }
-        if action == .dismiss {
-            guard dismissArmed else { return nil }
-            dismissArmed = false
-        }
+        guard dismissArmed, SwitcherSwipeKernel.dismisses(travel: travel, fingersDown: fingersDown, gesture: gesture)
+        else { return false }
+        dismissArmed = false
         tracker.rebase(activeTouches, horizontally: abs(travel.x) >= abs(travel.y))
-        return action
+        return true
     }
 
     func reset() {
         dismissArmed = true
         tracker.reset()
+        tapTracker.reset()
+        tapPeakFingers = 0
+        tapStartedAt = nil
+        tapMaxTravel = 0
     }
 
-    /// Down to one finger is pointer mode, not a gesture: the session is over and the next swipe starts clean.
-    private func endSession() {
-        reset()
+    /// A tap is decided on the frame that lifts the fingers, which the swipe path never sees: by then there is nothing
+    /// left to measure. Every frame with two fingers or more feeds it, and the answering frame — the one that drops below
+    /// two — closes it.
+    private func tapEnded(_ activeTouches: [GestureTouch], _ touchesDownIds: Set<String>, _ fingersDown: Int,
+                          _ gesture: SwitcherDismissGesture, _ now: TimeInterval) -> Bool {
+        guard fingersDown >= 2 else {
+            guard let startedAt = tapStartedAt else { return false }
+            let tapped = SwitcherSwipeKernel.tapDismisses(peakFingers: tapPeakFingers, duration: now - startedAt,
+                                                          maxTravel: tapMaxTravel, gesture: gesture)
+            resetTap()
+            return tapped
+        }
+        if tapStartedAt == nil {
+            tapStartedAt = now
+            tapTracker.isNewGesture(activeTouches)
+        }
+        tapTracker.prune(toTouchesDown: touchesDownIds)
+        tapPeakFingers = max(tapPeakFingers, fingersDown)
+        let travel = tapTracker.averageDistance(activeTouches)
+        tapMaxTravel = max(tapMaxTravel, (travel.x * travel.x + travel.y * travel.y).squareRoot())
+        return false
+    }
+
+    private func resetTap() {
+        tapTracker.reset()
+        tapPeakFingers = 0
+        tapStartedAt = nil
+        tapMaxTravel = 0
     }
 }

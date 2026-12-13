@@ -329,91 +329,197 @@ final class GestureTriggerKernelTests: XCTestCase {
         XCTAssertEqual(kernel.handle(frame(moved(Self.fourFingers, x: 0.5, y: 0.48), swipe: .down)), .trigger)
     }
 
-    // MARK: - H. Swipes across the OPEN switcher (step, and four fingers up to leave)
+    // MARK: - H. Fingers on the OPEN switcher: leaving it, and nothing else
 
     private func travel(_ x: CGFloat, _ y: CGFloat) -> NSPoint { NSPoint(x: x, y: y) }
 
-    /// Horizontal travel steps the selection either way, at any finger count.
-    func testHorizontalSwitcherSwipeSteps() {
-        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(0.1, 0), fingersDown: 4), .cycle(.right))
-        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(-0.1, 0), fingersDown: 4), .cycle(.left))
-        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(0.1, 0), fingersDown: 2), .cycle(.right))
+    /// Four fingers up leave the switcher, and that is all the up direction is for.
+    func testFourFingerUpwardSwipeLeaves() {
+        XCTAssertTrue(SwitcherSwipeKernel.dismisses(travel: travel(0, 0.05), fingersDown: 4,
+                                                    gesture: .fourFingerSwipeUp))
+        XCTAssertFalse(SwitcherSwipeKernel.dismisses(travel: travel(0, -0.05), fingersDown: 4,
+                                                     gesture: .fourFingerSwipeUp))
     }
 
-    /// Downwards keeps stepping: only the upward direction gained a meaning, so the existing vertical stepping is
-    /// untouched for the way most people swipe.
-    func testDownwardSwitcherSwipeStillSteps() {
-        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(0, -0.1), fingersDown: 4), .cycle(.down))
-        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(0, -0.1), fingersDown: 3), .cycle(.down))
+    /// The same swipe the other way, for the users whose downward vertical gesture is the one the system leaves alone.
+    func testFourFingerDownwardSwipeLeavesWhenChosen() {
+        XCTAssertTrue(SwitcherSwipeKernel.dismisses(travel: travel(0, -0.05), fingersDown: 4,
+                                                    gesture: .fourFingerSwipeDown))
+        XCTAssertFalse(SwitcherSwipeKernel.dismisses(travel: travel(0, 0.05), fingersDown: 4,
+                                                     gesture: .fourFingerSwipeDown))
     }
 
-    /// An upward swipe with any finger count but four steps, so a resting thumb changing the count degrades a dismissal
-    /// into a step rather than the other way round.
-    func testUpwardSwitcherSwipeStepsWithoutExactlyFourFingers() {
-        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(0, 0.1), fingersDown: 3), .cycle(.up))
-        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(0, 0.1), fingersDown: 5), .cycle(.up))
-        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(0, 0.1), fingersDown: 2), .cycle(.up))
+    /// Sideways travel does nothing at all now: it used to step the selection, which fought the keys the user was
+    /// already holding with the fingers that summoned the switcher.
+    func testHorizontalSwipeDoesNothing() {
+        let gestures: [SwitcherDismissGesture] = [.fourFingerSwipeUp, .fourFingerSwipeDown, .twoFingerTap, .disabled]
+        for gesture in gestures {
+            for fingers in 2...5 {
+                XCTAssertFalse(SwitcherSwipeKernel.dismisses(travel: travel(0.12, 0), fingersDown: fingers,
+                                                             gesture: gesture))
+                XCTAssertFalse(SwitcherSwipeKernel.dismisses(travel: travel(-0.12, 0), fingersDown: fingers,
+                                                            gesture: gesture))
+            }
+        }
     }
 
-    /// The dominant axis decides, so a sloppy diagonal leaves the switcher only when the vertical travel is strictly
-    /// greater — an ambiguous swipe must never be the one that acts.
-    func testSwitcherSwipeTakesTheDominantAxis() {
-        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(0.12, 0.05), fingersDown: 4), .cycle(.right))
-        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(0.05, 0.12), fingersDown: 4), .dismiss)
-        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(0.08, 0.08), fingersDown: 4), .cycle(.right))
+    /// A tap is not a swipe: the two-finger gesture only answers on the frame that lifts the fingers.
+    func testTwoFingerTapIsNotASwipe() {
+        XCTAssertFalse(SwitcherSwipeKernel.dismisses(travel: travel(0, 0.1), fingersDown: 2, gesture: .twoFingerTap))
+        XCTAssertFalse(SwitcherSwipeKernel.dismisses(travel: travel(0, 0.1), fingersDown: 4, gesture: .twoFingerTap))
     }
 
-    /// Four fingers upwards, past the threshold, leave the switcher.
-    func testFourFingerUpwardSwitcherSwipeLeaves() {
-        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(0, 0.05), fingersDown: 4), .dismiss)
+    /// The dominant axis decides, so a sloppy diagonal never leaves: an ambiguous swipe must not be the one that acts.
+    func testASloppyDiagonalDoesNotLeave() {
+        XCTAssertFalse(SwitcherSwipeKernel.dismisses(travel: travel(0.12, 0.05), fingersDown: 4,
+                                                     gesture: .fourFingerSwipeUp))
+        XCTAssertTrue(SwitcherSwipeKernel.dismisses(travel: travel(0.05, 0.12), fingersDown: 4,
+                                                    gesture: .fourFingerSwipeUp))
+        XCTAssertFalse(SwitcherSwipeKernel.dismisses(travel: travel(0.08, 0.08), fingersDown: 4,
+                                                     gesture: .fourFingerSwipeUp))
     }
 
     /// Short of the threshold nothing happens, and the threshold itself is not a swipe yet.
-    func testSwitcherSwipeNeedsTravel() {
-        XCTAssertNil(SwitcherSwipeKernel.action(travel: .zero, fingersDown: 4))
-        XCTAssertNil(SwitcherSwipeKernel.action(travel: travel(0, 0.02), fingersDown: 4))
-        XCTAssertNil(SwitcherSwipeKernel.action(travel: travel(0, SwitcherSwipeKernel.minDistance), fingersDown: 4))
-        XCTAssertEqual(SwitcherSwipeKernel.action(travel: travel(0, SwitcherSwipeKernel.minDistance + 0.001),
-            fingersDown: 4), .dismiss)
+    func testSwipeNeedsTravel() {
+        XCTAssertFalse(SwitcherSwipeKernel.dismisses(travel: .zero, fingersDown: 4, gesture: .fourFingerSwipeUp))
+        XCTAssertFalse(SwitcherSwipeKernel.dismisses(travel: travel(0, 0.02), fingersDown: 4, gesture: .fourFingerSwipeUp))
+        XCTAssertFalse(SwitcherSwipeKernel.dismisses(travel: travel(0, SwitcherSwipeKernel.minDistance), fingersDown: 4,
+                                                     gesture: .fourFingerSwipeUp))
+        XCTAssertTrue(SwitcherSwipeKernel.dismisses(travel: travel(0, SwitcherSwipeKernel.minDistance + 0.001),
+                                                    fingersDown: 4, gesture: .fourFingerSwipeUp))
+    }
+
+    /// A finger count that is not four never leaves: a resting thumb changing the count degrades the gesture into
+    /// nothing rather than into an action.
+    func testSwipeNeedsExactlyFourFingers() {
+        for fingers in [2, 3, 5] {
+            XCTAssertFalse(SwitcherSwipeKernel.dismisses(travel: travel(0, 0.1), fingersDown: fingers,
+                                                         gesture: .fourFingerSwipeUp))
+        }
+    }
+
+    /// Short, quick and still is a tap; anything else is a swipe or a drag.
+    func testTapWindows() {
+        XCTAssertTrue(SwitcherSwipeKernel.tapDismisses(peakFingers: 2, duration: 0.12, maxTravel: 0.005,
+                                                       gesture: .twoFingerTap))
+        XCTAssertFalse(SwitcherSwipeKernel.tapDismisses(peakFingers: 2, duration: 0.5, maxTravel: 0.005,
+                                                        gesture: .twoFingerTap))
+        XCTAssertFalse(SwitcherSwipeKernel.tapDismisses(peakFingers: 2, duration: 0.12, maxTravel: 0.05,
+                                                        gesture: .twoFingerTap))
+        XCTAssertFalse(SwitcherSwipeKernel.tapDismisses(peakFingers: 3, duration: 0.12, maxTravel: 0.005,
+                                                        gesture: .twoFingerTap))
+    }
+
+    /// The tap only answers when it was asked for.
+    func testTapNeedsItsOwnGestureSetting() {
+        for gesture in [SwitcherDismissGesture.fourFingerSwipeUp, .fourFingerSwipeDown, .disabled] {
+            XCTAssertFalse(SwitcherSwipeKernel.tapDismisses(peakFingers: 2, duration: 0.12, maxTravel: 0,
+                                                            gesture: gesture))
+        }
+    }
+
+    // MARK: - I. One finger-down session through the tracker
+
+    private let upGesture = SwitcherDismissGesture.fourFingerSwipeUp
+
+    private func swipeFrame(_ y: CGFloat, _ isBegan: Bool = false, ids: [String]) -> [GestureTouch] {
+        ids.map { GestureTouch(id: $0, position: NSPoint(x: 0.5, y: y), isBegan: isBegan) }
+    }
+
+    private func shouldDismiss(_ tracker: SwitcherSwipeTracker, _ y: CGFloat, _ isBegan: Bool = false,
+                               fingersDown: Int = 4, ids: [String] = fourFingers, now: TimeInterval = 0) -> Bool {
+        tracker.shouldDismiss(activeTouches: swipeFrame(y, isBegan, ids: ids), touchesDownIds: Set(ids),
+                              fingersDown: fingersDown, gesture: upGesture, now: now)
     }
 
     /// A long upward drag is one gesture, so it leaves once; further travel in the same stroke does nothing.
     func testALongUpwardDragLeavesOnlyOnce() {
         let tracker = SwitcherSwipeTracker()
-        let down = Set(Self.fourFingers)
-        func frame(_ y: CGFloat, _ isBegan: Bool = false) -> [GestureTouch] {
-            Self.fourFingers.map { GestureTouch(id: $0, position: NSPoint(x: 0.5, y: y), isBegan: isBegan) }
-        }
-        XCTAssertNil(tracker.action(activeTouches: frame(0.5, true), touchesDownIds: down, fingersDown: 4))
-        XCTAssertEqual(tracker.action(activeTouches: frame(0.55), touchesDownIds: down, fingersDown: 4), .dismiss)
-        XCTAssertNil(tracker.action(activeTouches: frame(0.65), touchesDownIds: down, fingersDown: 4))
-        XCTAssertNil(tracker.action(activeTouches: frame(0.75), touchesDownIds: down, fingersDown: 4))
+        XCTAssertFalse(shouldDismiss(tracker, 0.5, true))
+        XCTAssertTrue(shouldDismiss(tracker, 0.55))
+        XCTAssertFalse(shouldDismiss(tracker, 0.65))
+        XCTAssertFalse(shouldDismiss(tracker, 0.75))
     }
 
-    /// Lifting the fingers arms it again, so a user who stayed (a step, then a swipe down) can still leave.
+    /// Lifting the fingers arms it again, so a user who stayed can still leave with a second swipe.
     func testLiftingTheFingersArmsAnotherDismissal() {
         let tracker = SwitcherSwipeTracker()
-        let down = Set(Self.fourFingers)
-        func frame(_ y: CGFloat, _ isBegan: Bool = false) -> [GestureTouch] {
-            Self.fourFingers.map { GestureTouch(id: $0, position: NSPoint(x: 0.5, y: y), isBegan: isBegan) }
-        }
-        XCTAssertNil(tracker.action(activeTouches: frame(0.5, true), touchesDownIds: down, fingersDown: 4))
-        XCTAssertEqual(tracker.action(activeTouches: frame(0.55), touchesDownIds: down, fingersDown: 4), .dismiss)
+        XCTAssertFalse(shouldDismiss(tracker, 0.5, true))
+        XCTAssertTrue(shouldDismiss(tracker, 0.55))
         // One finger left is pointer mode: the session is over.
-        XCTAssertNil(tracker.action(activeTouches: frame(0.55), touchesDownIds: ["A"], fingersDown: 1))
-        XCTAssertNil(tracker.action(activeTouches: frame(0.5, true), touchesDownIds: down, fingersDown: 4))
-        XCTAssertEqual(tracker.action(activeTouches: frame(0.55), touchesDownIds: down, fingersDown: 4), .dismiss)
+        XCTAssertFalse(shouldDismiss(tracker, 0.55, fingersDown: 1, ids: ["A"]))
+        XCTAssertFalse(shouldDismiss(tracker, 0.5, true))
+        XCTAssertTrue(shouldDismiss(tracker, 0.55))
     }
 
-    /// Stepping never spends the dismissal: a horizontal step followed by an upward swipe still leaves.
-    func testSteppingDoesNotSpendTheDismissal() {
+    /// A sideways swipe does nothing, and does not spend the dismissal either: after lifting the fingers, a vertical
+    /// swipe still leaves.
+    func testASidewaysSwipeLeavesTheDismissalForLater() {
         let tracker = SwitcherSwipeTracker()
-        let down = Set(Self.fourFingers)
+        let ids = Self.fourFingers
+        let down = Set(ids)
         func frame(_ x: CGFloat, _ y: CGFloat, _ isBegan: Bool = false) -> [GestureTouch] {
-            Self.fourFingers.map { GestureTouch(id: $0, position: NSPoint(x: x, y: y), isBegan: isBegan) }
+            ids.map { GestureTouch(id: $0, position: NSPoint(x: x, y: y), isBegan: isBegan) }
         }
-        XCTAssertNil(tracker.action(activeTouches: frame(0.5, 0.5, true), touchesDownIds: down, fingersDown: 4))
-        XCTAssertEqual(tracker.action(activeTouches: frame(0.56, 0.5), touchesDownIds: down, fingersDown: 4), .cycle(.right))
-        XCTAssertEqual(tracker.action(activeTouches: frame(0.56, 0.58), touchesDownIds: down, fingersDown: 4), .dismiss)
+        func step(_ x: CGFloat, _ y: CGFloat, _ isBegan: Bool = false) -> Bool {
+            tracker.shouldDismiss(activeTouches: frame(x, y, isBegan), touchesDownIds: down, fingersDown: 4,
+                                  gesture: upGesture, now: 0)
+        }
+        XCTAssertFalse(step(0.5, 0.5, true))
+        XCTAssertFalse(step(0.62, 0.5))
+        XCTAssertFalse(tracker.shouldDismiss(activeTouches: [], touchesDownIds: [], fingersDown: 0,
+                                            gesture: upGesture, now: 0))
+        XCTAssertFalse(step(0.5, 0.5, true))
+        XCTAssertTrue(step(0.5, 0.58))
+    }
+
+    /// A two-finger tap leaves on the frame that lifts the fingers, and only when the setting asks for it.
+    func testTwoFingerTapLeavesOnLift() {
+        let tracker = SwitcherSwipeTracker()
+        let ids = ["A", "B"]
+        let down = Set(ids)
+        func frame(_ offset: CGFloat, _ isBegan: Bool = false) -> [GestureTouch] {
+            ids.map { GestureTouch(id: $0, position: NSPoint(x: 0.5 + offset, y: 0.5), isBegan: isBegan) }
+        }
+        func tap(_ gesture: SwitcherDismissGesture) -> [Bool] {
+            tracker.reset()
+            return [
+                tracker.shouldDismiss(activeTouches: frame(0, true), touchesDownIds: down, fingersDown: 2,
+                                      gesture: gesture, now: 0),
+                tracker.shouldDismiss(activeTouches: frame(0.004), touchesDownIds: down, fingersDown: 2,
+                                      gesture: gesture, now: 0.12),
+                tracker.shouldDismiss(activeTouches: [], touchesDownIds: [], fingersDown: 0,
+                                      gesture: gesture, now: 0.12),
+            ]
+        }
+        XCTAssertEqual(tap(.twoFingerTap), [false, false, true])
+        XCTAssertEqual(tap(.fourFingerSwipeUp), [false, false, false])
+    }
+
+    /// Two fingers that stay down long enough are not a tap: the fingers must be lifted inside the window.
+    func testASlowTwoFingerPressIsNotATap() {
+        let tracker = SwitcherSwipeTracker()
+        let ids = ["A", "B"]
+        let down = Set(ids)
+        let began = ids.map { GestureTouch(id: $0, position: NSPoint(x: 0.5, y: 0.5), isBegan: true) }
+        XCTAssertFalse(tracker.shouldDismiss(activeTouches: began, touchesDownIds: down, fingersDown: 2,
+                                             gesture: .twoFingerTap, now: 0))
+        XCTAssertFalse(tracker.shouldDismiss(activeTouches: [], touchesDownIds: [], fingersDown: 0,
+                                             gesture: .twoFingerTap, now: 1.5))
+    }
+
+    /// A tap that drifts while down is a drag, so it does not leave.
+    func testATwoFingerDragIsNotATap() {
+        let tracker = SwitcherSwipeTracker()
+        let ids = ["A", "B"]
+        let down = Set(ids)
+        let began = ids.map { GestureTouch(id: $0, position: NSPoint(x: 0.5, y: 0.5), isBegan: true) }
+        let dragged = ids.map { GestureTouch(id: $0, position: NSPoint(x: 0.62, y: 0.5), isBegan: false) }
+        XCTAssertFalse(tracker.shouldDismiss(activeTouches: began, touchesDownIds: down, fingersDown: 2,
+                                             gesture: .twoFingerTap, now: 0))
+        XCTAssertFalse(tracker.shouldDismiss(activeTouches: dragged, touchesDownIds: down, fingersDown: 2,
+                                             gesture: .twoFingerTap, now: 0.1))
+        XCTAssertFalse(tracker.shouldDismiss(activeTouches: [], touchesDownIds: [], fingersDown: 0,
+                                             gesture: .twoFingerTap, now: 0.12))
     }
 }

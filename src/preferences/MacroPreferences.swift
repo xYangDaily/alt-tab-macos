@@ -56,6 +56,19 @@ enum GesturePreference: CaseIterable, MacroPreference {
     var fingerCount: Int { isThreeFinger() ? 3 : 4 }
 }
 
+/// The cases live in `GestureTriggerKernel.swift`, which is compiled into the unit-test target too; only the settings
+/// side of them belongs here.
+extension SwitcherDismissGesture: MacroPreference {
+    var localizedString: LocalizedString {
+        switch self {
+            case .disabled: return NSLocalizedString("Disabled", comment: "")
+            case .fourFingerSwipeUp: return NSLocalizedString("4-finger Swipe Up", comment: "")
+            case .fourFingerSwipeDown: return NSLocalizedString("4-finger Swipe Down", comment: "")
+            case .twoFingerTap: return NSLocalizedString("2-finger Tap", comment: "")
+        }
+    }
+}
+
 enum LanguagePreference: CaseIterable, MacroPreference {
     case systemDefault
     case indonesian

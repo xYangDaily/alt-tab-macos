@@ -2,6 +2,8 @@
 "%@ — last seen %@" = "%1$@ — laatst gezien %2$@";
 "12 windows to browse" = "12 vensters doorzoeken";
 "2 matching windows" = "2 passende vensters";
+/* No comment provided by engineer. */
+"2-finger Tap" = "Tikken met 2 vingers";
 "3-finger Horizontal Swipe" = "Horizontale veegbeweging met 3 vingers";
 "3-finger Vertical Swipe" = "Verticale veegbeweging met 3 vingers";
 "4-finger Horizontal Swipe" = "Horizontale veegbeweging met 4 vingers";
@@ -47,6 +49,8 @@
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "AltTab toont met een statussymbool of het venster momenteel geminimaliseerd of in volledig scherm is.";
 "Always" = "Altijd";
 "Always send crash reports" = "Altijd crashrapporten versturen";
+/* No comment provided by engineer. */
+"Dismiss Gesture" = "Gebaar om te sluiten";
 "and press" = "en druk op";
 "Animations" = "Animaties";
 "App Icons" = "App-symbolen";

@@ -2,6 +2,8 @@
 "%@ — last seen %@" = "%1$@ — senast sedd %2$@";
 "12 windows to browse" = "12 fönster att bläddra i";
 "2 matching windows" = "2 matchande fönster";
+/* No comment provided by engineer. */
+"2-finger Tap" = "Tryck med 2 fingrar";
 "3-finger Horizontal Swipe" = "Horisontellt svep med 3 fingrar";
 "3-finger Vertical Swipe" = "Vertikalt svep med 3 fingrar";
 "4-finger Horizontal Swipe" = "Horisontellt svep med 4 fingrar";
@@ -47,6 +49,8 @@
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "AltTab visar med en statusikon om fönstret är minimerat eller i helskärm.";
 "Always" = "Alltid";
 "Always send crash reports" = "Skicka alltid kraschrapporter";
+/* No comment provided by engineer. */
+"Dismiss Gesture" = "Gest för att stänga";
 "and press" = "och tryck";
 "Animations" = "Animationer";
 "App Icons" = "Appikoner";

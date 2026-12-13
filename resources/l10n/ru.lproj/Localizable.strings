@@ -2,6 +2,8 @@
 "%@ — last seen %@" = "%1$@ — последняя активность %2$@";
 "12 windows to browse" = "12 окон для просмотра";
 "2 matching windows" = "Найдено 2 окна";
+/* No comment provided by engineer. */
+"2-finger Tap" = "Касание двумя пальцами";
 "3-finger Horizontal Swipe" = "Горизонтальный свайп тремя пальцами";
 "3-finger Vertical Swipe" = "Вертикальный свайп тремя пальцами";
 "4-finger Horizontal Swipe" = "Горизонтальный свайп четырьмя пальцами";
@@ -47,6 +49,8 @@
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "AltTab покажет значком статуса, если окно сейчас свёрнуто или в полноэкранном режиме.";
 "Always" = "Всегда";
 "Always send crash reports" = "Всегда отправлять отчёты о сбоях";
+/* No comment provided by engineer. */
+"Dismiss Gesture" = "Жест закрытия";
 "and press" = "и нажмите";
 "Animations" = "Анимация";
 "App Icons" = "Значки приложений";

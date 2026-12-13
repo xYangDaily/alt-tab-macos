@@ -2,6 +2,8 @@
 "%@ — last seen %@" = "%1$@ — 最終アクセス %2$@";
 "12 windows to browse" = "閲覧するウインドウ12個";
 "2 matching windows" = "一致するウインドウ2個";
+/* No comment provided by engineer. */
+"2-finger Tap" = "2 本指のタップ";
 "3-finger Horizontal Swipe" = "3 本指の水平スワイプ";
 "3-finger Vertical Swipe" = "3 本指の垂直スワイプ";
 "4-finger Horizontal Swipe" = "4 本指の水平スワイプ";
@@ -47,6 +49,8 @@
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "ウインドウが現在最小化またはフルスクリーンの場合、AltTab はステータスアイコンで表示します。";
 "Always" = "常に";
 "Always send crash reports" = "常にクラッシュレポートを送信";
+/* No comment provided by engineer. */
+"Dismiss Gesture" = "終了ジェスチャ";
 "and press" = "を押す";
 "Animations" = "アニメーション";
 "App Icons" = "App アイコン";

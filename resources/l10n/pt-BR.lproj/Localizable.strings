@@ -2,6 +2,8 @@
 "%@ — last seen %@" = "%1$@ — visto pela última vez em %2$@";
 "12 windows to browse" = "12 janelas para explorar";
 "2 matching windows" = "2 janelas encontradas";
+/* No comment provided by engineer. */
+"2-finger Tap" = "Toque com 2 dedos";
 "3-finger Horizontal Swipe" = "Deslizar horizontal com 3 dedos";
 "3-finger Vertical Swipe" = "Deslizar vertical com 3 dedos";
 "4-finger Horizontal Swipe" = "Deslizar horizontal com 4 dedos";
@@ -47,6 +49,8 @@
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "O AltTab mostrará com um ícone de status se a janela está minimizada ou em tela cheia.";
 "Always" = "Sempre";
 "Always send crash reports" = "Sempre enviar relatórios de falha";
+/* No comment provided by engineer. */
+"Dismiss Gesture" = "Gesto para fechar";
 "and press" = "e pressione";
 "Animations" = "Animações";
 "App Icons" = "Ícones de Apps";

@@ -2,6 +2,8 @@
 "%@ — last seen %@" = "%1$@ — lần cuối nhìn thấy %2$@";
 "12 windows to browse" = "12 cửa sổ để duyệt";
 "2 matching windows" = "2 cửa sổ phù hợp";
+/* No comment provided by engineer. */
+"2-finger Tap" = "Chạm 2 ngón tay";
 "3-finger Horizontal Swipe" = "Vuốt ngang 3 ngón tay";
 "3-finger Vertical Swipe" = "Vuốt dọc 3 ngón tay";
 "4-finger Horizontal Swipe" = "Vuốt ngang 4 ngón tay";
@@ -47,6 +49,8 @@
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "AltTab sẽ hiển thị biểu tượng trạng thái nếu cửa sổ đang được thu nhỏ hoặc ở chế độ toàn màn hình.";
 "Always" = "Luôn luôn";
 "Always send crash reports" = "Luôn gửi báo cáo sự cố";
+/* No comment provided by engineer. */
+"Dismiss Gesture" = "Cử chỉ thoát";
 "and press" = "và nhấn";
 "Animations" = "Hoạt ảnh";
 "App Icons" = "Biểu tượng ứng dụng";

@@ -2,6 +2,8 @@
 "%@ — last seen %@" = "%1$@ — son görülme %2$@";
 "12 windows to browse" = "Göz atılacak 12 pencere";
 "2 matching windows" = "Eşleşen 2 pencere";
+/* No comment provided by engineer. */
+"2-finger Tap" = "2 parmakla dokunma";
 "3-finger Horizontal Swipe" = "3 parmakla yatay kaydırma";
 "3-finger Vertical Swipe" = "3 parmakla dikey kaydırma";
 "4-finger Horizontal Swipe" = "4 parmakla yatay kaydırma";
@@ -47,6 +49,8 @@
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "AltTab, pencerenin şu anda küçültülmüş veya tam ekran olduğunu bir durum simgesiyle gösterir.";
 "Always" = "Her zaman";
 "Always send crash reports" = "Çökme raporlarını her zaman gönder";
+/* No comment provided by engineer. */
+"Dismiss Gesture" = "Kapatma hareketi";
 "and press" = "ve basın";
 "Animations" = "Animasyonlar";
 "App Icons" = "Uygulama simgeleri";

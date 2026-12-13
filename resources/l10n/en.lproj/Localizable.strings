@@ -2,6 +2,8 @@
 "%@ — last seen %@" = "%@ — last seen %@";
 "12 windows to browse" = "12 windows to browse";
 "2 matching windows" = "2 matching windows";
+/* No comment provided by engineer. */
+"2-finger Tap" = "2-finger Tap";
 "3-finger Horizontal Swipe" = "3-finger Horizontal Swipe";
 "3-finger Vertical Swipe" = "3-finger Vertical Swipe";
 "4-finger Horizontal Swipe" = "4-finger Horizontal Swipe";
@@ -47,6 +49,8 @@
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "AltTab will show if the window is currently minimized or fullscreen with a status icon.";
 "Always" = "Always";
 "Always send crash reports" = "Always send crash reports";
+/* No comment provided by engineer. */
+"Dismiss Gesture" = "Dismiss Gesture";
 "and press" = "and press";
 "Animations" = "Animations";
 "App Icons" = "App Icons";

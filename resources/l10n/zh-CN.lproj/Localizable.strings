@@ -2,6 +2,8 @@
 "%@ — last seen %@" = "%1$@ — 上次出现于 %2$@";
 "12 windows to browse" = "浏览 12 个窗口";
 "2 matching windows" = "2 个匹配窗口";
+/* No comment provided by engineer. */
+"2-finger Tap" = "两指点按";
 "3-finger Horizontal Swipe" = "三指水平滑动";
 "3-finger Vertical Swipe" = "三指垂直滑动";
 "4-finger Horizontal Swipe" = "四指水平滑动";
@@ -47,6 +49,8 @@
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "AltTab 将通过状态图标显示窗口当前是否已最小化或全屏。";
 "Always" = "始终";
 "Always send crash reports" = "始终发送崩溃报告";
+/* No comment provided by engineer. */
+"Dismiss Gesture" = "退出手势";
 "and press" = "然后按";
 "Animations" = "动画";
 "App Icons" = "应用图标";

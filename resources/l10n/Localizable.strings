@@ -11,6 +11,9 @@
 "2 matching windows" = "2 matching windows";
 
 /* No comment provided by engineer. */
+"2-finger Tap" = "2-finger Tap";
+
+/* No comment provided by engineer. */
 "3-finger Horizontal Swipe" = "3-finger Horizontal Swipe";
 
 /* No comment provided by engineer. */
@@ -321,6 +324,9 @@
 
 /* No comment provided by engineer. */
 "Disabled" = "Disabled";
+
+/* No comment provided by engineer. */
+"Dismiss Gesture" = "Dismiss Gesture";
 
 /* LetsMove replacement alert */
 "Do Not Move" = "Do Not Move";

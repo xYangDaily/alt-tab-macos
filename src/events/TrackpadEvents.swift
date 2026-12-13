@@ -37,8 +37,14 @@ class TrackpadEvents {
     static func observe() {
         observe_()
         guard !StartupRecovery.isRecovering else { return }
-        TrackpadEvents.toggle(Preferences.nextWindowGesture != .disabled)
+        TrackpadEvents.toggle(gesturesNeeded())
         ScrollwheelEvents.observe()
+    }
+
+    /// The taps are pulled out of the event stream when nothing wants them. Either setting is enough: a user who
+    /// summons the switcher with the keyboard still gets the two-finger tap they chose to leave it with.
+    static func gesturesNeeded() -> Bool {
+        Preferences.nextWindowGesture != .disabled || Preferences.switcherDismissGesture != .disabled
     }
 
     static func toggle(_ enabled: Bool) {
@@ -154,12 +160,16 @@ class TrackpadEvents {
         guard touches.count > 0 else  { return false }
         let touchesDown = touches.filter { $0.phase == .began || $0.phase == .moved || $0.phase == .stationary }
         let fingersDown = touchesDown.count
-        let requiredFingers = Preferences.nextWindowGesture.fingerCount
+        let gesture = Preferences.nextWindowGesture
+        let requiredFingers = gesture.fingerCount
         // Arm the absorbing tap only once absorbing is possible at all. The trigger needs `requiredFingers`
         // down AND `minSwipeDistance` travelled after that, so arming on the finger count lands many
         // events before the one that has to be swallowed. One- and two-finger use — pointing, scrolling,
         // the whole of #5911 — never puts an active tap in the HID stream.
-        setAbsorbTapEnabled(SwitcherSession.isActive || fingersDown >= requiredFingers)
+        // With no trigger configured the taps are only here for the dismiss gesture, which needs the session open:
+        // arming on the finger count would swallow every four-finger system gesture for nothing.
+        let triggerArmed = gesture != .disabled && fingersDown >= requiredFingers
+        setAbsorbTapEnabled(SwitcherSession.isActive || triggerArmed)
         let touchesDownIds = Set(touchesDown.map { identity($0) })
         // isResting seems to always return false. It's not doing its job to detect resting thumb/palm/finger
         // on macOS, the finger contact surface is not exposed in NSTouch, so we can't detect big contact == palm, for example
@@ -175,9 +185,11 @@ class TrackpadEvents {
             handleEventIfAppIsBeingUsed(fingersDown, activeTouches, touchesDownIds, requiredFingers)
             return true // absorb the touch event
         }
+        // Nothing is configured to summon: the taps stay for the dismiss gesture alone.
+        guard gesture != .disabled else { return false }
         let frame = GestureTriggerKernel.Frame(
             fingersDown: fingersDown, activeTouches: activeTouches, touchesDownIds: touchesDownIds,
-            requiredFingers: requiredFingers, swipe: swipe(Preferences.nextWindowGesture))
+            requiredFingers: requiredFingers, swipe: swipe(gesture))
         guard triggerKernel.handle(frame) == .trigger else { return false } // don't absorb the touch event
         DispatchQueue.main.async {
             ScrollwheelEvents.toggle(true)
@@ -282,6 +294,9 @@ class TrackpadEvents {
     }
 
     private static func handleEventIfAppIsBeingUsed(_ fingersDown: Int, _ activeTouches: [GestureTouch], _ touchesDownIds: Set<String>, _ requiredFingers: Int) {
+        // Before the release branch below, which returns: a two-finger tap is decided on the frame that lifts the
+        // fingers, so the detector has to hear about that frame.
+        NavigationSwipeDetector.hasDetected(activeTouches, touchesDownIds, fingersDown: fingersDown)
         if fingersDown <= triggerKernel.maxFingersDownDuringTrigger - requiredFingers {
             if let session = SwitcherSession.current,
                session.shortcutIndex == Preferences.gestureIndex,
@@ -293,39 +308,29 @@ class TrackpadEvents {
             }
             return
         }
-        if activeTouches.count > 1 {
-            ScrollwheelEvents.toggle(true)
-            let session = SwitcherSession.current
-            DispatchQueue.main.async { [weak session] in
-                guard let session, SwitcherSession.current === session else { return }
-                CursorEvents.resetDeadzone()
-            }
-            NavigationSwipeDetector.hasDetected(activeTouches, touchesDownIds, fingersDown: fingersDown)
+        guard activeTouches.count > 1 else { return }
+        ScrollwheelEvents.toggle(true)
+        let session = SwitcherSession.current
+        DispatchQueue.main.async { [weak session] in
+            guard let session, SwitcherSession.current === session else { return }
+            CursorEvents.resetDeadzone()
         }
-        // if activeTouches.count == 1, ignore (finger is in pointer-mode)
     }
 }
 
-/// Steps the selection while the switcher is open and the fingers are still down. Separate from the
-/// trigger because it re-bases as it goes (each further swipe steps again) and because it is reset on
-/// every `hideUi`, so it never accumulates state across sessions the way the trigger could (#5137).
+/// Reads the fingers while the switcher is open, and leaves it when they ask to. Reset on every `hideUi`, so it never
+/// accumulates state across sessions the way the trigger could (#5137).
 class NavigationSwipeDetector {
     private static let tracker = SwitcherSwipeTracker()
 
     static func hasDetected(_ activeTouches: [GestureTouch], _ touchesDownIds: Set<String>, fingersDown: Int) {
-        guard let action = tracker.action(activeTouches: activeTouches, touchesDownIds: touchesDownIds,
-            fingersDown: fingersDown) else { return }
+        guard tracker.shouldDismiss(activeTouches: activeTouches, touchesDownIds: touchesDownIds,
+            fingersDown: fingersDown, gesture: Preferences.switcherDismissGesture,
+            now: ProcessInfo.processInfo.systemUptime) else { return }
+        // Leaving without focusing: the same end state as the cancel shortcut, reached with the trackpad.
         DispatchQueue.main.async {
             performHapticFeedback()
-            perform(action)
-        }
-    }
-
-    private static func perform(_ action: SwitcherSwipeAction) {
-        switch action {
-            case .cycle(let direction): App.cycleSelection(TilesView.cycleToDirection(direction), allowWrap: false)
-            // Leaving without focusing: the same end state as the cancel shortcut, reached with the trackpad.
-            case .dismiss: App.hideUi()
+            App.hideUi()
         }
     }
 
@@ -338,32 +343,47 @@ class NavigationSwipeDetector {
     /// single swipe, and they are the part a headless check can still pin down.
     static func qaSwipeSession(_ travel: NSPoint, fingers: Int) -> [String] {
         let tracker = SwitcherSwipeTracker()
+        let gesture = Preferences.switcherDismissGesture
         let ids = (0..<fingers).map { "qa-session\($0)" }
         let down = Set(ids)
-        func report(_ action: SwitcherSwipeAction?) -> String {
-            switch action {
-                case .cycle(let direction)?: return "cycle.\(direction)"
-                case .dismiss?: return "dismiss"
-                case nil: return "none"
-            }
-        }
+        var now = 0.0
+        func report(_ dismissed: Bool) -> String { dismissed ? "dismiss" : "none" }
         func frame(_ offset: NSPoint, _ isBegan: Bool) -> [GestureTouch] {
             ids.map { GestureTouch(id: $0, position: NSPoint(x: 0.5 + offset.x, y: 0.5 + offset.y), isBegan: isBegan) }
         }
+        func step(_ touches: [GestureTouch], _ fingersDown: Int, _ ids: Set<String>) -> String {
+            now += 1.0 / 120
+            return report(tracker.shouldDismiss(activeTouches: touches, touchesDownIds: ids,
+                fingersDown: fingersDown, gesture: gesture, now: now))
+        }
         var steps = [String]()
-        for swipe in 1...2 {
-            steps.append("land\(swipe):" + report(tracker.action(activeTouches: frame(.zero, true),
-                touchesDownIds: down, fingersDown: fingers)))
-            steps.append("swipe\(swipe):" + report(tracker.action(activeTouches: frame(travel, false),
-                touchesDownIds: down, fingersDown: fingers)))
+        for session in 1...2 {
+            steps.append("land\(session):" + step(frame(.zero, true), fingers, down))
+            steps.append("swipe\(session):" + step(frame(travel, false), fingers, down))
             // Further travel within the same stroke: a dismissal must already be spent.
-            let further = NSPoint(x: travel.x * 2, y: travel.y * 2)
-            steps.append("further:" + report(tracker.action(activeTouches: frame(further, false),
-                touchesDownIds: down, fingersDown: fingers)))
+            steps.append("further:" + step(frame(NSPoint(x: travel.x * 2, y: travel.y * 2), false), fingers, down))
             // Lifting the fingers ends the session and arms the next swipe.
-            steps.append("lift:" + report(tracker.action(activeTouches: [], touchesDownIds: [], fingersDown: 0)))
+            steps.append("lift:" + step([], 0, []))
         }
         return steps
+    }
+
+    /// Runs a two-finger tap through a fresh tracker for `--qa-tap`, performing nothing. `travel` is how far the fingers
+    /// moved while down, `durationMs` how long they stayed; both are what a real tap has to stay inside.
+    static func qaTap(travel: NSPoint, durationMs: Double) -> [String] {
+        let tracker = SwitcherSwipeTracker()
+        let ids = ["qa-tap0", "qa-tap1"]
+        let down = Set(ids)
+        func frame(_ offset: NSPoint, _ isBegan: Bool) -> [GestureTouch] {
+            ids.map { GestureTouch(id: $0, position: NSPoint(x: 0.5 + offset.x, y: 0.5 + offset.y), isBegan: isBegan) }
+        }
+        let dismissed = tracker.shouldDismiss(activeTouches: frame(.zero, true), touchesDownIds: down, fingersDown: 2,
+                                              gesture: Preferences.switcherDismissGesture, now: 0)
+        let moved = tracker.shouldDismiss(activeTouches: frame(travel, false), touchesDownIds: down, fingersDown: 2,
+                                          gesture: Preferences.switcherDismissGesture, now: durationMs / 1000)
+        let lifted = tracker.shouldDismiss(activeTouches: [], touchesDownIds: [], fingersDown: 0,
+                                           gesture: Preferences.switcherDismissGesture, now: durationMs / 1000)
+        return ["land:\(dismissed)", "move:\(moved)", "lift:\(lifted)"]
     }
 
     /// Performs a synthetic swipe through the detector for `--qa-swipe-active`: the tracking, the decision and the action

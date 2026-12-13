@@ -2,6 +2,8 @@
 "%@ — last seen %@" = "%1$@ — 마지막 접속 %2$@";
 "12 windows to browse" = "살펴볼 윈도우 12개";
 "2 matching windows" = "일치하는 윈도우 2개";
+/* No comment provided by engineer. */
+"2-finger Tap" = "두 손가락 탭";
 "3-finger Horizontal Swipe" = "세 손가락 가로 스와이프";
 "3-finger Vertical Swipe" = "세 손가락 세로 스와이프";
 "4-finger Horizontal Swipe" = "네 손가락 가로 스와이프";
@@ -47,6 +49,8 @@
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "AltTab이 윈도우의 최소화 또는 전체 화면 상태를 상태 아이콘으로 표시합니다.";
 "Always" = "항상";
 "Always send crash reports" = "항상 충돌 보고서 보내기";
+/* No comment provided by engineer. */
+"Dismiss Gesture" = "닫기 제스처";
 "and press" = "그리고 누르기";
 "Animations" = "애니메이션";
 "App Icons" = "앱 아이콘";

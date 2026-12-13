@@ -2,6 +2,8 @@
 "%@ — last seen %@" = "%1$@ — آخر ظهور %2$@";
 "12 windows to browse" = "12 نافذة للتصفح";
 "2 matching windows" = "2 نافذة مطابقة";
+/* No comment provided by engineer. */
+"2-finger Tap" = "نقر بإصبعين";
 "3-finger Horizontal Swipe" = "تمرير أفقي بثلاثة أصابع";
 "3-finger Vertical Swipe" = "تمرير عمودي بثلاثة أصابع";
 "4-finger Horizontal Swipe" = "تمرير أفقي بأربعة أصابع";
@@ -47,6 +49,8 @@
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "سيُظهر AltTab ما إذا كانت النافذة مصغّرة أو بملء الشاشة حاليًا برمز حالة.";
 "Always" = "دائمًا";
 "Always send crash reports" = "إرسال تقارير الأعطال دائمًا";
+/* No comment provided by engineer. */
+"Dismiss Gesture" = "إيماءة الإغلاق";
 "and press" = "ثم اضغط";
 "Animations" = "الرسوم المتحركة";
 "App Icons" = "أيقونات التطبيقات";

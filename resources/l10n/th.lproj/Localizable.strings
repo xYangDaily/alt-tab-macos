@@ -2,6 +2,8 @@
 "%@ — last seen %@" = "%1$@ — พบครั้งล่าสุดเมื่อ %2$@";
 "12 windows to browse" = "12 หน้าต่างให้เลือกดู";
 "2 matching windows" = "2 หน้าต่างที่ตรงกัน";
+/* No comment provided by engineer. */
+"2-finger Tap" = "แตะ 2 นิ้ว";
 "3-finger Horizontal Swipe" = "ปัด 3 นิ้วในแนวนอน";
 "3-finger Vertical Swipe" = "ปัด 3 นิ้วในแนวตั้ง";
 "4-finger Horizontal Swipe" = "ปัด 4 นิ้วในแนวนอน";
@@ -47,6 +49,8 @@
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "AltTab จะแสดงไอคอนสถานะหากหน้าต่างถูกย่อหรืออยู่ในโหมดเต็มหน้าจอ";
 "Always" = "เสมอ";
 "Always send crash reports" = "ส่งรายงานการขัดข้องเสมอ";
+/* No comment provided by engineer. */
+"Dismiss Gesture" = "ท่าทางปิด";
 "and press" = "แล้วกด";
 "Animations" = "แอนิเมชัน";
 "App Icons" = "ไอคอนแอป";
