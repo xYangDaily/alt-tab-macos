@@ -58,8 +58,13 @@
 /* No comment provided by engineer. */
 "Exit shortcut" = "اختصار الإغلاق";
 "Hold to show" = "استمرار الضغط للعرض";
+"Left click" = "نقرة يسرى";
+"Middle click" = "نقرة وسطى";
 "Mode" = "الوضع";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Mouse exit" = "الإغلاق بالماوس";
+"Right click" = "نقرة يمنى";
 "Trigger mode" = "وضع التشغيل";
 "and press" = "ثم اضغط";
 "Animations" = "الرسوم المتحركة";

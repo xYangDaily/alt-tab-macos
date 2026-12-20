@@ -58,8 +58,13 @@
 /* No comment provided by engineer. */
 "Exit shortcut" = "Raccourci pour quitter";
 "Hold to show" = "Maintenir pour afficher";
+"Left click" = "Clic gauche";
+"Middle click" = "Clic central";
 "Mode" = "Mode";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Mouse exit" = "Quitter à la souris";
+"Right click" = "Clic droit";
 "Trigger mode" = "Mode de déclenchement";
 "and press" = "et appuyer sur";
 "Animations" = "Animations";

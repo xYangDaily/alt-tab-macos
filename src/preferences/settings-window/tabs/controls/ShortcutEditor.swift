@@ -219,9 +219,10 @@ final class TriggerBinding {
     private let triggerModeDropdown = PopupButtonLikeSystemSettings()
     private let exitRecorder: CustomRecorderControl
     private let exitGestureDropdown = PopupButtonLikeSystemSettings()
-    private let triggerModeRow: TableGroupView.RowInfo
+    private let exitMouseDropdown = PopupButtonLikeSystemSettings()
     private let exitShortcutRow: TableGroupView.RowInfo
     private let exitGestureRow: TableGroupView.RowInfo
+    private let exitMouseRow: TableGroupView.RowInfo
     private static let holdLabelText = NSLocalizedString("Hold", comment: "")
     private static let andPressText = NSLocalizedString("and press", comment: "")
     // The next-window recorder's human-readable name, stored alongside it in `shortcutControls`.
@@ -230,6 +231,7 @@ final class TriggerBinding {
     private static let triggerModeTitle = NSLocalizedString("Trigger mode", comment: "")
     private static let exitShortcutTitle = NSLocalizedString("Exit shortcut", comment: "")
     private static let dismissGestureTitle = NSLocalizedString("Dismiss Gesture", comment: "")
+    private static let mouseExitTitle = NSLocalizedString("Mouse exit", comment: "")
     private var currentIndex: Int = -1
 
     init(width: CGFloat) {
@@ -266,14 +268,24 @@ final class TriggerBinding {
         TriggerBinding.fill(gestureDropdown, GesturePreference.allCases)
         TriggerBinding.fill(triggerModeDropdown, TriggerModePreference.allCases)
         TriggerBinding.fill(exitGestureDropdown, SwitcherDismissGesture.allCases)
+        TriggerBinding.fill(exitMouseDropdown, ExitMousePreference.allCases)
 
-        let table = TableGroupView(width: width)
-        table.addRow(TableGroupView.Row(leftTitle: TriggerBinding.modeTitle, rightViews: [modeDropdown]))
-        table.addRow(TableGroupView.Row(leftTitle: ShortcutEditor.triggerLabel, rightViews: [triggerContent]))
-        triggerModeRow = table.addRow(TableGroupView.Row(leftTitle: TriggerBinding.triggerModeTitle, rightViews: [triggerModeDropdown]))
-        exitShortcutRow = table.addRow(TableGroupView.Row(leftTitle: TriggerBinding.exitShortcutTitle, rightViews: [exitRecorder]))
-        exitGestureRow = table.addRow(TableGroupView.Row(leftTitle: TriggerBinding.dismissGestureTitle, rightViews: [exitGestureDropdown]))
-        view = table
+        // Two groups: what triggers the switcher, then what the trigger mode means for it (and, for an always-shown
+        // switcher, how it is exited). They were one table; they are separate concepts and read better apart.
+        let triggerTable = TableGroupView(width: width)
+        triggerTable.addRow(TableGroupView.Row(leftTitle: TriggerBinding.modeTitle, rightViews: [modeDropdown]))
+        triggerTable.addRow(TableGroupView.Row(leftTitle: ShortcutEditor.triggerLabel, rightViews: [triggerContent]))
+        let modeTable = TableGroupView(width: width)
+        modeTable.addRow(TableGroupView.Row(leftTitle: TriggerBinding.triggerModeTitle, rightViews: [triggerModeDropdown]))
+        exitShortcutRow = modeTable.addRow(TableGroupView.Row(leftTitle: TriggerBinding.exitShortcutTitle, rightViews: [exitRecorder]))
+        exitGestureRow = modeTable.addRow(TableGroupView.Row(leftTitle: TriggerBinding.dismissGestureTitle, rightViews: [exitGestureDropdown]))
+        exitMouseRow = modeTable.addRow(TableGroupView.Row(leftTitle: TriggerBinding.mouseExitTitle, rightViews: [exitMouseDropdown]))
+        let groups = NSStackView(views: [triggerTable, modeTable])
+        groups.orientation = .vertical
+        groups.alignment = .leading
+        groups.spacing = TableGroupSetView.tableGroupSpacing
+        groups.translatesAutoresizingMaskIntoConstraints = false
+        view = groups
 
         // Recorder edits need three things to happen in order:
         // 1. Persist the new shortcut into `Preferences` (via `controlWasChanged`). Otherwise
@@ -318,6 +330,10 @@ final class TriggerBinding {
             guard let self else { return }
             Preferences.set(Preferences.indexToName("exitGesture", self.currentIndex), String(self.exitGestureDropdown.indexOfSelectedItem))
         }
+        exitMouseDropdown.onAction = { [weak self] _ in
+            guard let self else { return }
+            Preferences.set(Preferences.indexToName("exitMouse", self.currentIndex), String(self.exitMouseDropdown.indexOfSelectedItem))
+        }
     }
 
     private static func fill(_ popup: NSPopUpButton, _ cases: [MacroPreference]) {
@@ -360,6 +376,8 @@ final class TriggerBinding {
         triggerModeDropdown.selectItem(at: Preferences.triggerMode(index).index)
         exitGestureDropdown.identifier = NSUserInterfaceItemIdentifier(Preferences.indexToName("exitGesture", index))
         exitGestureDropdown.selectItem(at: Preferences.exitGesture(index).index)
+        exitMouseDropdown.identifier = NSUserInterfaceItemIdentifier(Preferences.indexToName("exitMouse", index))
+        exitMouseDropdown.selectItem(at: Preferences.exitMouse(index).index)
         refreshVisibility()
     }
 
@@ -370,6 +388,7 @@ final class TriggerBinding {
         let alwaysShown = Preferences.triggerMode(currentIndex) == .alwaysShown
         setRow(exitShortcutRow, hidden: !alwaysShown)
         setRow(exitGestureRow, hidden: !alwaysShown)
+        setRow(exitMouseRow, hidden: !alwaysShown)
     }
 
     /// TableGroupView has no row-level visibility: a row hides by hiding its view and the separators around it, which

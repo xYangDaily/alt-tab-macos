@@ -58,8 +58,13 @@
 /* No comment provided by engineer. */
 "Exit shortcut" = "終了ショートカット";
 "Hold to show" = "押している間表示";
+"Left click" = "左クリック";
+"Middle click" = "中クリック";
 "Mode" = "モード";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Mouse exit" = "マウスで終了";
+"Right click" = "右クリック";
 "Trigger mode" = "トリガーモード";
 "and press" = "を押す";
 "Animations" = "アニメーション";

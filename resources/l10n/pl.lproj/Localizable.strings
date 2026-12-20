@@ -58,8 +58,13 @@
 /* No comment provided by engineer. */
 "Exit shortcut" = "Skrót zamykania";
 "Hold to show" = "Przytrzymaj, aby pokazać";
+"Left click" = "Lewy przycisk";
+"Middle click" = "Środkowy przycisk";
 "Mode" = "Tryb";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Mouse exit" = "Zamknij myszą";
+"Right click" = "Prawy przycisk";
 "Trigger mode" = "Tryb wyzwalania";
 "and press" = "i naciśnij";
 "Animations" = "Animacje";

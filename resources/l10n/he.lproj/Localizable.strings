@@ -58,8 +58,13 @@
 /* No comment provided by engineer. */
 "Exit shortcut" = "קיצור יציאה";
 "Hold to show" = "החזקה להצגה";
+"Left click" = "קליק שמאלי";
+"Middle click" = "קליק אמצעי";
 "Mode" = "מצב";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Mouse exit" = "יציאה בעזרת העכבר";
+"Right click" = "קליק ימני";
 "Trigger mode" = "מצב הפעלה";
 "and press" = "ולחץ על";
 "Animations" = "אנימציות";

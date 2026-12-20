@@ -534,6 +534,9 @@
 "Later" = "Later";
 
 /* No comment provided by engineer. */
+"Left click" = "Left click";
+
+/* No comment provided by engineer. */
 "License doesn't cover this version" = "License doesn't cover this version";
 
 /* No comment provided by engineer. */
@@ -570,6 +573,9 @@
 "Middle" = "Middle";
 
 /* No comment provided by engineer. */
+"Middle click" = "Middle click";
+
+/* No comment provided by engineer. */
 "Minimize/Deminimize window" = "Minimize/Deminimize window";
 
 /* No comment provided by engineer. */
@@ -577,6 +583,9 @@
 
 /* No comment provided by engineer. */
 "Mode" = "Mode";
+
+/* No comment provided by engineer. */
+"Mouse exit" = "Mouse exit";
 
 /* LetsMove replacement alert */
 "Move to Applications Folder" = "Move to Applications Folder";
@@ -739,6 +748,9 @@
 
 /* No comment provided by engineer. */
 "Restart Now" = "Restart Now";
+
+/* No comment provided by engineer. */
+"Right click" = "Right click";
 
 /* Illustration: window.recipes */
 "Safari — Food" = "Safari — Food";

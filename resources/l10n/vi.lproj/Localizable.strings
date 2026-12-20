@@ -58,8 +58,13 @@
 /* No comment provided by engineer. */
 "Exit shortcut" = "Phím tắt thoát";
 "Hold to show" = "Giữ để hiển thị";
+"Left click" = "Nhấp chuột trái";
+"Middle click" = "Nhấp chuột giữa";
 "Mode" = "Chế độ";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Mouse exit" = "Thoát bằng chuột";
+"Right click" = "Nhấp chuột phải";
 "Trigger mode" = "Chế độ kích hoạt";
 "and press" = "và nhấn";
 "Animations" = "Hoạt ảnh";

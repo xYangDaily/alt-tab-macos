@@ -58,8 +58,13 @@
 /* No comment provided by engineer. */
 "Exit shortcut" = "종료 단축키";
 "Hold to show" = "누르는 동안 표시";
+"Left click" = "왼쪽 클릭";
+"Middle click" = "가운데 클릭";
 "Mode" = "모드";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Mouse exit" = "마우스로 닫기";
+"Right click" = "오른쪽 클릭";
 "Trigger mode" = "트리거 모드";
 "and press" = "그리고 누르기";
 "Animations" = "애니메이션";

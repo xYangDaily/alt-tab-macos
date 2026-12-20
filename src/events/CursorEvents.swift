@@ -137,6 +137,11 @@ class CursorEvents {
             mouseDownInsideSearchField = false
             return Unmanaged.passUnretained(cgEvent)
         }
+        if dismissMouseButton() == .left, dragDistance(screenPoint) < DragAndDropResolver.windowDragThreshold {
+            mouseDownTarget = nil
+            App.hideUi()
+            return nil
+        }
         guard isPointerInsideUi(point) else {
             if mouseDownTarget == nil { App.hideUi() }
             mouseDownTarget = nil
@@ -164,6 +169,16 @@ class CursorEvents {
             return nil
         }
         return nil
+    }
+
+    /// The mouse button an always-shown switcher's slot chose as its exit, or nil when none is set. A left click
+    /// that is really a drag is not an exit — moving a card must still work with the option on.
+    private static func dismissMouseButton() -> ExitMousePreference? {
+        guard let session = SwitcherSession.current else { return nil }
+        let index = session.shortcutIndex
+        guard Preferences.triggerMode(index) == .alwaysShown else { return nil }
+        let button = Preferences.exitMouse(index)
+        return button == .disabled ? nil : button
     }
 
     /// A tile dragged past `DragAndDropResolver.windowDragThreshold` follows the pointer, so the tile under the cursor
@@ -404,7 +419,12 @@ class CursorEvents {
     }
 
     private static func handleRightClick(_ cgEvent: CGEvent) -> Unmanaged<CGEvent>? {
-        if ContextMenuEvents.isMenuOpen || isPointerInsideUi(TilesPanel.shared.convertPoint(fromScreen: cgEvent.unflippedLocation)) {
+        if ContextMenuEvents.isMenuOpen { return Unmanaged.passUnretained(cgEvent) }
+        if dismissMouseButton() == .right {
+            if cgEvent.type == .rightMouseUp { App.hideUi() }
+            return nil
+        }
+        if isPointerInsideUi(TilesPanel.shared.convertPoint(fromScreen: cgEvent.unflippedLocation)) {
             return Unmanaged.passUnretained(cgEvent)
         }
         return nil
@@ -422,8 +442,12 @@ class CursorEvents {
         let screenPoint = cgEvent.unflippedLocation
         let point = TilesPanel.shared.convertPoint(fromScreen: screenPoint)
         let overlay = TilesView.thumbnailOverView
-        if isPointerInsideUi(point), !SearchDiscoveryHint.shared.contains(screenPoint),
-           cgEvent.getIntegerValueField(.mouseEventButtonNumber) == 2,
+        let isMiddleButton = cgEvent.getIntegerValueField(.mouseEventButtonNumber) == 2
+        if isMiddleButton, dismissMouseButton() == .middle {
+            App.hideUi()
+            return nil
+        }
+        if isPointerInsideUi(point), !SearchDiscoveryHint.shared.contains(screenPoint), isMiddleButton,
            let target = overlay.findTarget(overlay.convert(point, from: nil)),
            let window = target.window_ {
             window.isWindowlessApp ? window.application.quit() : window.close()

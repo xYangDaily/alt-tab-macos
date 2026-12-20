@@ -58,8 +58,13 @@
 /* No comment provided by engineer. */
 "Exit shortcut" = "Сочетание для выхода";
 "Hold to show" = "Удерживать для показа";
+"Left click" = "Левый клик";
+"Middle click" = "Средний клик";
 "Mode" = "Режим";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Mouse exit" = "Выход мышью";
+"Right click" = "Правый клик";
 "Trigger mode" = "Режим срабатывания";
 "and press" = "и нажмите";
 "Animations" = "Анимация";

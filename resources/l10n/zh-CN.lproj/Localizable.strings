@@ -58,8 +58,13 @@
 /* No comment provided by engineer. */
 "Exit shortcut" = "退出快捷键";
 "Hold to show" = "按住显示";
+"Left click" = "左键";
+"Middle click" = "中键";
 "Mode" = "模式";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Mouse exit" = "鼠标退出";
+"Right click" = "右键";
 "Trigger mode" = "触发模式";
 "and press" = "然后按";
 "Animations" = "动画";

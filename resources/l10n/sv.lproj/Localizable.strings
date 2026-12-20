@@ -58,8 +58,13 @@
 /* No comment provided by engineer. */
 "Exit shortcut" = "Avslutningsgenväg";
 "Hold to show" = "Håll för att visa";
+"Left click" = "Vänsterklick";
+"Middle click" = "Mittenklick";
 "Mode" = "Läge";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Mouse exit" = "Avsluta med musen";
+"Right click" = "Högerklick";
 "Trigger mode" = "Utlösarläge";
 "and press" = "och tryck";
 "Animations" = "Animationer";

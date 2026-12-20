@@ -97,6 +97,23 @@ enum TriggerModePreference: CaseIterable, MacroPreference {
     }
 }
 
+/// Which mouse click dismisses an always-shown switcher. Persisted as the case index, so new cases are appended.
+enum ExitMousePreference: CaseIterable, MacroPreference {
+    case disabled
+    case left
+    case middle
+    case right
+
+    var localizedString: LocalizedString {
+        switch self {
+            case .disabled: return NSLocalizedString("Disabled", comment: "")
+            case .left: return NSLocalizedString("Left click", comment: "")
+            case .middle: return NSLocalizedString("Middle click", comment: "")
+            case .right: return NSLocalizedString("Right click", comment: "")
+        }
+    }
+}
+
 enum LanguagePreference: CaseIterable, MacroPreference {
     case systemDefault
     case indonesian

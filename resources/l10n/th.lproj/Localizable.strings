@@ -58,8 +58,13 @@
 /* No comment provided by engineer. */
 "Exit shortcut" = "คีย์ลัดออก";
 "Hold to show" = "กดค้างเพื่อแสดง";
+"Left click" = "คลิกซ้าย";
+"Middle click" = "คลิกกลาง";
 "Mode" = "โหมด";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Mouse exit" = "ออกด้วยเมาส์";
+"Right click" = "คลิกขวา";
 "Trigger mode" = "โหมดทริกเกอร์";
 "and press" = "แล้วกด";
 "Animations" = "แอนิเมชัน";

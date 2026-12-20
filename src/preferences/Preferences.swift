@@ -77,6 +77,7 @@ class Preferences {
             // The gesture slot is the one slot that is a gesture out of the box; every other slot is a shortcut.
             values[indexToName("triggerSource", index)] = (index == maxShortcutCount ? TriggerSourcePreference.gesture : .shortcut).indexAsString
             values[indexToName("exitGesture", index)] = SwitcherDismissGesture.disabled.indexAsString
+            values[indexToName("exitMouse", index)] = ExitMousePreference.disabled.indexAsString
             if index < maxShortcutCount {
                 values[indexToName("triggerGesture", index)] = GesturePreference.disabled.indexAsString
             }
@@ -126,6 +127,11 @@ class Preferences {
 
     static func exitShortcut(_ index: Int) -> Shortcut? {
         CachedUserDefaults.shortcut(indexToName("exitShortcut", index))
+    }
+
+    /// Which mouse click dismisses the always-shown switcher opened by `index`'s slot.
+    static func exitMouse(_ index: Int) -> ExitMousePreference {
+        CachedUserDefaults.macroPref(indexToName("exitMouse", index), ExitMousePreference.allCases)
     }
 
     /// The shortcut or gesture slots, in order. Only slots set to gesture mode with a gesture chosen can trigger.

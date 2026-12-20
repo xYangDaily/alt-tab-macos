@@ -58,8 +58,13 @@
 /* No comment provided by engineer. */
 "Exit shortcut" = "Atalho para sair";
 "Hold to show" = "Segurar para mostrar";
+"Left click" = "Clique esquerdo";
+"Middle click" = "Clique do meio";
 "Mode" = "Modo";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Mouse exit" = "Sair com o mouse";
+"Right click" = "Clique direito";
 "Trigger mode" = "Modo de acionamento";
 "and press" = "e pressione";
 "Animations" = "Animações";

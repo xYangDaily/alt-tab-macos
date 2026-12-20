@@ -58,8 +58,13 @@
 /* No comment provided by engineer. */
 "Exit shortcut" = "Beenden-Tastenkürzel";
 "Hold to show" = "Halten zum Anzeigen";
+"Left click" = "Linksklick";
+"Middle click" = "Mittelklick";
 "Mode" = "Modus";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Mouse exit" = "Beenden per Maus";
+"Right click" = "Rechtsklick";
 "Trigger mode" = "Auslösemodus";
 "and press" = "und drücken";
 "Animations" = "Animationen";

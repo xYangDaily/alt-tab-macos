@@ -58,8 +58,13 @@
 /* No comment provided by engineer. */
 "Exit shortcut" = "Pintasan keluar";
 "Hold to show" = "Tahan untuk menampilkan";
+"Left click" = "Klik kiri";
+"Middle click" = "Klik tengah";
 "Mode" = "Mode";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Mouse exit" = "Keluar dengan mouse";
+"Right click" = "Klik kanan";
 "Trigger mode" = "Mode pemicu";
 "and press" = "lalu tekan";
 "Animations" = "Animasi";

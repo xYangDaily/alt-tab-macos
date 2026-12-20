@@ -58,8 +58,13 @@
 /* No comment provided by engineer. */
 "Exit shortcut" = "Çıkış kısayolu";
 "Hold to show" = "Göstermek için basılı tut";
+"Left click" = "Sol tık";
+"Middle click" = "Orta tık";
 "Mode" = "Mod";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Mouse exit" = "Fareyle çık";
+"Right click" = "Sağ tık";
 "Trigger mode" = "Tetikleme modu";
 "and press" = "ve basın";
 "Animations" = "Animasyonlar";
