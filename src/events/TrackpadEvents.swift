@@ -206,7 +206,7 @@ class TrackpadEvents {
     /// diagnostic: the preference, its axis, its direction and its finger count are the production ones. Only the
     /// touches are made up, which is the one thing a headless check cannot produce.
     static func qaSwipe(_ dy: CGFloat) -> (preference: GesturePreference, fingers: Int, triggered: Bool) {
-        let preference = Preferences.gestureTrigger(Preferences.gestureIndex)
+        let preference = Preferences.gestureTriggerSlots().first?.gesture ?? .disabled
         let count = preference.fingerCount
         // Nothing listens while the gesture is off: the taps are pulled out of the event stream entirely.
         guard preference != .disabled else { return (preference, count, false) }
@@ -331,7 +331,7 @@ class NavigationSwipeDetector {
     private static let tracker = SwitcherSwipeTracker()
 
     static func hasDetected(_ activeTouches: [GestureTouch], _ touchesDownIds: Set<String>, fingersDown: Int) {
-        let index = SwitcherSession.current?.shortcutIndex ?? Preferences.gestureIndex
+        let index = SwitcherSession.current?.shortcutIndex ?? 0
         guard tracker.shouldDismiss(activeTouches: activeTouches, touchesDownIds: touchesDownIds,
             fingersDown: fingersDown, gesture: Preferences.exitGesture(index),
             now: ProcessInfo.processInfo.systemUptime) else { return }
@@ -351,7 +351,7 @@ class NavigationSwipeDetector {
     /// single swipe, and they are the part a headless check can still pin down.
     static func qaSwipeSession(_ travel: NSPoint, fingers: Int) -> [String] {
         let tracker = SwitcherSwipeTracker()
-        let gesture = Preferences.exitGesture(Preferences.gestureIndex)
+        let gesture = Preferences.exitGesture(0)
         let ids = (0..<fingers).map { "qa-session\($0)" }
         let down = Set(ids)
         var now = 0.0
@@ -385,7 +385,7 @@ class NavigationSwipeDetector {
         func frame(_ offset: NSPoint, _ isBegan: Bool) -> [GestureTouch] {
             ids.map { GestureTouch(id: $0, position: NSPoint(x: 0.5 + offset.x, y: 0.5 + offset.y), isBegan: isBegan) }
         }
-        let gesture = Preferences.exitGesture(Preferences.gestureIndex)
+        let gesture = Preferences.exitGesture(0)
         let dismissed = tracker.shouldDismiss(activeTouches: frame(.zero, true), touchesDownIds: down, fingersDown: 2,
                                               gesture: gesture, now: 0)
         let moved = tracker.shouldDismiss(activeTouches: frame(travel, false), touchesDownIds: down, fingersDown: 2,

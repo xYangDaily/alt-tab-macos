@@ -246,20 +246,13 @@ enum QaSurfaces {
 
     private static func controlsSurfaces() -> [Surface] {
         let segments = ["filtering", "appearance", "ordering"]
-        return [false, true].flatMap { gesture in
-            segments.enumerated().map { segment, name in
-                Surface(id: "settings.controls.\(gesture ? "gesture" : "shortcut").\(name)", licenses: nil, inSettings: true) {
-                    _ = settings("controls")
-                    ControlsTab.qaSelect(gesture: gesture, segment: segment)
-                    return settings("controls")
-                }
+        return segments.enumerated().map { segment, name in
+            Surface(id: "settings.controls.shortcut.\(name)", licenses: nil, inSettings: true) {
+                _ = settings("controls")
+                ControlsTab.qaSelect(segment: segment)
+                return settings("controls")
             }
-        } + [Surface(id: "popover.gesture-info", licenses: nil, inSettings: true) {
-            _ = settings("controls")
-            ControlsTab.qaSelect(gesture: true, segment: 0)
-            hoverInfoButton(in: SettingsWindow.shared)
-            return Target()
-        }]
+        }
     }
 
     private static func sheetSurfaces() -> [Surface] {

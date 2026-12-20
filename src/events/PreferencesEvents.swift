@@ -19,7 +19,7 @@ class PreferencesEvents {
     /// when an override changes, so the switcher and Settings UI both pick up the new value.
     private static func isOverrideKey(_ key: String) -> Bool {
         for baseName in Preferences.appearanceOverrideBaseNames {
-            for i in 0...Preferences.maxShortcutCount {
+            for i in 0..<Preferences.maxShortcutCount {
                 if Preferences.indexToName(baseName, i) == key { return true }
             }
         }
@@ -31,7 +31,7 @@ class PreferencesEvents {
     /// same UI reset that the old global key used to trigger.
     private static func isPerShortcutGroupingKey(_ key: String) -> Bool {
         for baseName in ["showAppsOrWindows", "showTabsAsWindows"] {
-            for i in 0...Preferences.maxShortcutCount {
+            for i in 0..<Preferences.maxShortcutCount {
                 if Preferences.indexToName(baseName, i) == key { return true }
             }
         }
@@ -78,7 +78,7 @@ class PreferencesEvents {
         ControlsTab.preferenceChanged(key)
         switch key {
         case "menubarIcon", "menubarIconShown": applyMenubarPreferencesIfReady()
-        case let k where k == "nextWindowGesture" || k == "switcherDismissGesture"
+        case let k where k == "switcherDismissGesture"
             || k.hasPrefix("triggerSource") || k.hasPrefix("triggerGesture") || k.hasPrefix("exitGesture"):
             TrackpadEvents.toggle(TrackpadEvents.gesturesNeeded())
         case "startAtLogin": LoginItem.applyCurrentPreference()

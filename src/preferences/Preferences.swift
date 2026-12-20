@@ -6,7 +6,6 @@ class Preferences {
     static var defaultValues: [String: Any] = {
         var values: [String: Any] = [
             "shortcutCount": "2",
-            "nextWindowGesture": GesturePreference.disabled.indexAsString,
             "switcherDismissGesture": SwitcherDismissGesture.fourFingerSwipeUp.indexAsString,
             "focusWindowShortcut": defaultShortcut(returnKeyEquivalent()),
             "previousWindowShortcut": defaultShortcut("⇧"),
@@ -52,7 +51,7 @@ class Preferences {
             values[indexToName("holdShortcut", index)] = defaultShortcut("⌥")
             values[indexToName("nextWindowShortcut", index)] = defaultShortcut(index == 0 ? "⇥" : (index == 1 ? keyAboveTabDependingOnInputSource() : ""))
         }
-        (0...maxShortcutCount).forEach { index in
+        (0..<maxShortcutCount).forEach { index in
             values[indexToName("appsToShow", index)] = index == 1 ? AppsToShowPreference.active.indexAsString : (index == 2 ? AppsToShowPreference.nonActive.indexAsString : AppsToShowPreference.all.indexAsString)
             values[indexToName("spacesToShow", index)] = SpacesToShowPreference.all.indexAsString
             values[indexToName("cycleScope", index)] = WindowCycleScopePreference.allSpaces.indexAsString
@@ -74,13 +73,10 @@ class Preferences {
             values[indexToName("appearanceThemeOverride", index)] = AppearanceThemePreference.system.indexAsString
             values[indexToName("shortcutStyleOverride", index)] = ShortcutStylePreference.doNothingOnRelease.indexAsString
             values[indexToName("previewFocusedWindowOverride", index)] = "false"
-            // The gesture slot is the one slot that is a gesture out of the box; every other slot is a shortcut.
-            values[indexToName("triggerSource", index)] = (index == maxShortcutCount ? TriggerSourcePreference.gesture : .shortcut).indexAsString
+            values[indexToName("triggerSource", index)] = TriggerSourcePreference.shortcut.indexAsString
+            values[indexToName("triggerGesture", index)] = GesturePreference.disabled.indexAsString
             values[indexToName("exitGesture", index)] = SwitcherDismissGesture.disabled.indexAsString
             values[indexToName("exitMouse", index)] = ExitMousePreference.disabled.indexAsString
-            if index < maxShortcutCount {
-                values[indexToName("triggerGesture", index)] = GesturePreference.disabled.indexAsString
-            }
         }
         return values
     }()
@@ -100,17 +96,15 @@ class Preferences {
     // persisted values
     static var holdShortcut: [Shortcut?] { (0..<shortcutCount).map { CachedUserDefaults.shortcut(indexToName("holdShortcut", $0)) } }
     static var nextWindowShortcut: [Shortcut?] { (0..<shortcutCount).map { CachedUserDefaults.shortcut(indexToName("nextWindowShortcut", $0)) } }
-    static var nextWindowGesture: GesturePreference { CachedUserDefaults.macroPref("nextWindowGesture", GesturePreference.allCases) }
     static var switcherDismissGesture: SwitcherDismissGesture { CachedUserDefaults.macroPref("switcherDismissGesture", SwitcherDismissGesture.allCases) }
 
-    /// Whether the slot is driven by a keyboard shortcut or by a trackpad gesture. Slot `gestureIndex` is the gesture
-    /// slot by default; `nextWindowGesture` stays its gesture key so existing users keep the gesture they configured.
+    /// Whether the slot is driven by a keyboard shortcut or by a trackpad gesture.
     static func triggerSource(_ index: Int) -> TriggerSourcePreference {
         CachedUserDefaults.macroPref(indexToName("triggerSource", index), TriggerSourcePreference.allCases)
     }
 
     static func gestureTriggerKey(_ index: Int) -> String {
-        index == gestureIndex ? "nextWindowGesture" : indexToName("triggerGesture", index)
+        indexToName("triggerGesture", index)
     }
 
     static func gestureTrigger(_ index: Int) -> GesturePreference {
@@ -136,7 +130,7 @@ class Preferences {
 
     /// The shortcut or gesture slots, in order. Only slots set to gesture mode with a gesture chosen can trigger.
     static func gestureTriggerSlots() -> [(index: Int, gesture: GesturePreference)] {
-        (0...maxShortcutCount).compactMap { index in
+        (0..<shortcutCount).compactMap { index in
             guard triggerSource(index) == .gesture else { return nil }
             let gesture = gestureTrigger(index)
             return gesture == .disabled ? nil : (index, gesture)
@@ -144,7 +138,7 @@ class Preferences {
     }
 
     static func hasAnyExitGesture() -> Bool {
-        (0...maxShortcutCount).contains { exitGesture($0) != .disabled }
+        (0..<shortcutCount).contains { exitGesture($0) != .disabled }
     }
 
     /// Releasing the trigger usually commits the selection and closes the switcher; the two styles that leave it on
@@ -194,14 +188,14 @@ class Preferences {
     static var showTitles: ShowTitlesPreference { CachedUserDefaults.macroPref("showTitles", ShowTitlesPreference.allCases) }
     static var updatePolicy: UpdatePolicyPreference { CachedUserDefaults.macroPref("updatePolicy", UpdatePolicyPreference.allCases) }
     static var crashPolicy: CrashPolicyPreference { CachedUserDefaults.macroPref("crashPolicy", CrashPolicyPreference.allCases) }
-    static var appsToShow: [AppsToShowPreference] { (0...maxShortcutCount).map { CachedUserDefaults.macroPref(indexToName("appsToShow", $0), AppsToShowPreference.allCases) } }
-    static var spacesToShow: [SpacesToShowPreference] { (0...maxShortcutCount).map { CachedUserDefaults.macroPref(indexToName("spacesToShow", $0), SpacesToShowPreference.allCases) } }
-    static var screensToShow: [ScreensToShowPreference] { (0...maxShortcutCount).map { CachedUserDefaults.macroPref(indexToName("screensToShow", $0), ScreensToShowPreference.allCases) } }
-    static var showMinimizedWindows: [ShowHowPreference] { (0...maxShortcutCount).map { CachedUserDefaults.macroPref(indexToName("showMinimizedWindows", $0), ShowHowPreference.allCases) } }
-    static var showHiddenWindows: [ShowHowPreference] { (0...maxShortcutCount).map { CachedUserDefaults.macroPref(indexToName("showHiddenWindows", $0), ShowHowPreference.allCases) } }
-    static var showFullscreenWindows: [ShowHowPreference] { (0...maxShortcutCount).map { CachedUserDefaults.macroPref(indexToName("showFullscreenWindows", $0), ShowHowPreference.allCases) } }
-    static var showWindowlessApps: [ShowHowPreference] { (0...maxShortcutCount).map { CachedUserDefaults.macroPref(indexToName("showWindowlessApps", $0), ShowHowPreference.allCases) } }
-    static var windowOrder: [WindowOrderPreference] { (0...maxShortcutCount).map { CachedUserDefaults.macroPref(indexToName("windowOrder", $0), WindowOrderPreference.allCases) } }
+    static var appsToShow: [AppsToShowPreference] { (0..<maxShortcutCount).map { CachedUserDefaults.macroPref(indexToName("appsToShow", $0), AppsToShowPreference.allCases) } }
+    static var spacesToShow: [SpacesToShowPreference] { (0..<maxShortcutCount).map { CachedUserDefaults.macroPref(indexToName("spacesToShow", $0), SpacesToShowPreference.allCases) } }
+    static var screensToShow: [ScreensToShowPreference] { (0..<maxShortcutCount).map { CachedUserDefaults.macroPref(indexToName("screensToShow", $0), ScreensToShowPreference.allCases) } }
+    static var showMinimizedWindows: [ShowHowPreference] { (0..<maxShortcutCount).map { CachedUserDefaults.macroPref(indexToName("showMinimizedWindows", $0), ShowHowPreference.allCases) } }
+    static var showHiddenWindows: [ShowHowPreference] { (0..<maxShortcutCount).map { CachedUserDefaults.macroPref(indexToName("showHiddenWindows", $0), ShowHowPreference.allCases) } }
+    static var showFullscreenWindows: [ShowHowPreference] { (0..<maxShortcutCount).map { CachedUserDefaults.macroPref(indexToName("showFullscreenWindows", $0), ShowHowPreference.allCases) } }
+    static var showWindowlessApps: [ShowHowPreference] { (0..<maxShortcutCount).map { CachedUserDefaults.macroPref(indexToName("showWindowlessApps", $0), ShowHowPreference.allCases) } }
+    static var windowOrder: [WindowOrderPreference] { (0..<maxShortcutCount).map { CachedUserDefaults.macroPref(indexToName("windowOrder", $0), WindowOrderPreference.allCases) } }
 
     static func showMinimizedWindows(_ i: Int) -> ShowHowPreference { CachedUserDefaults.macroPref(indexToName("showMinimizedWindows", i), ShowHowPreference.allCases) }
     static func showHiddenWindows(_ i: Int) -> ShowHowPreference { CachedUserDefaults.macroPref(indexToName("showHiddenWindows", i), ShowHowPreference.allCases) }
@@ -221,7 +215,6 @@ class Preferences {
         max(minShortcutCount, min(maxShortcutCount, CachedUserDefaults.int("shortcutCount")))
     }
 
-    static let gestureIndex = maxShortcutCount
 
     static func initialize() {
         PreferencesMigrations.removeCorruptedPreferences()
@@ -412,7 +405,7 @@ class Preferences {
     /// captures aren't tied to a specific shortcut, so anything sized or routed for Preview
     /// must consider every slot's effective setting
     static var anyShortcutUsesPreview: Bool {
-        (0...maxShortcutCount).contains { effectivePreviewSelectedWindow($0) }
+        (0..<maxShortcutCount).contains { effectivePreviewSelectedWindow($0) }
     }
 
     /// Whether any shortcut's effective settings display window captures at all: the Thumbnails style
@@ -420,7 +413,7 @@ class Preferences {
     /// thumbnail). When neither is configured, stored images would never be shown, so all capture work
     /// is skipped and no image RAM is held.
     static var anyShortcutShowsWindowCaptures: Bool {
-        anyShortcutUsesPreview || (0...maxShortcutCount).contains { effectiveAppearanceStyle($0) == .thumbnails }
+        anyShortcutUsesPreview || (0..<maxShortcutCount).contains { effectiveAppearanceStyle($0) == .thumbnails }
     }
 
     /// Which Screen-Recording-dependent features any shortcut's effective settings rely on: the
@@ -433,7 +426,7 @@ class Preferences {
     static var screenRecordingDependentFeatures: PermissionCalloutResolver.DependentFeatures {
         var usesThumbnails = false
         var usesPreviews = false
-        for index in 0...maxShortcutCount {
+        for index in 0..<maxShortcutCount {
             usesThumbnails = usesThumbnails || effectiveAppearanceStyle(index) == .thumbnails
             usesPreviews = usesPreviews || effectivePreviewSelectedWindow(index)
             if usesThumbnails && usesPreviews { break }
