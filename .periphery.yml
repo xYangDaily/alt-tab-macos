@@ -1,5 +1,5 @@
 project: alt-tab-macos.xcodeproj
-# Release only: the Debug scheme also compiles the `#if DEBUG` code (QAMenu, the mocks under
+# Release only: the Debug scheme also compiles the `#if DEBUG` code (the QA harness, the mocks under
 # `src/_test-support/`), whose mock signatures must mirror the real ones and so report as unused en
 # masse. The cost is a blind spot — a declaration used ONLY from `#if DEBUG` code reads as dead here,
 # so check `src/debug/` by hand before deleting anything, and always run `ai/build.sh` after.

@@ -594,7 +594,7 @@ enum QaSurfaces {
     private static func onScreenWindowNumbers() -> [UInt32] {
         let pid = ProcessInfo.processInfo.processIdentifier
         let infos = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
-        let excluded = Set([QAMenu.shared?.windowNumber, Menubar.statusItem?.button?.window?.windowNumber,
+        let excluded = Set([Menubar.statusItem?.button?.window?.windowNumber,
                             visualPopoverAnchor?.windowNumber].compactMap { $0 })
         return infos.compactMap { info in
             guard info[kCGWindowOwnerPID as String] as? pid_t == pid,

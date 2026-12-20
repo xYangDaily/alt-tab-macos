@@ -286,7 +286,7 @@ enum QaLifecycle {
     }
 
     static func snapshot(_ error: String?) -> Snapshot {
-        let surfaces = NSApp.windows.filter { $0.isVisible && !($0 is QAMenu) }.map { window -> Surface in
+        let surfaces = NSApp.windows.filter { $0.isVisible }.map { window -> Surface in
             let buttons = window.contentView.map(controls) ?? []
             return Surface(name: OnboardingPopover.ownsForQa(window) ? "OnboardingPopover" : String(describing: type(of: window)), number: window.windowNumber,
                 texts: window.contentView.map(texts) ?? [], buttons: buttons.map(\.title),

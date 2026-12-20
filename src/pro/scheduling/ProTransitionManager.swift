@@ -158,12 +158,12 @@ class ProTransitionManager {
         onAction?(action)
     }
 
-    /// Pass-through accessors. The setters are what `QAMenu`'s Reset row writes, so they only look
-    /// unused to a scan of the Release scheme, where `QAMenu.swift` is compiled out by its `#if DEBUG`.
+    /// Pass-through accessors. The setters are what the DEBUG-only QA harness (`QaLifecycle`, `QaTrial`)
+    /// writes, so they only look unused to a scan of the Release scheme, which compiles that code out.
     var hasSeenWelcome: Bool { get { state.hasSeenWelcome } set { state.hasSeenWelcome = newValue } }
-    // periphery:ignore - written by QAMenu, which the Release scheme compiles out
+    // periphery:ignore - written by the DEBUG-only QA harness, which the Release scheme compiles out
     var hasSeenDay4Tour: Bool { get { state.hasSeenDay4Tour } set { state.hasSeenDay4Tour = newValue } }
-    // periphery:ignore - written by QAMenu, which the Release scheme compiles out
+    // periphery:ignore - written by the DEBUG-only QA harness, which the Release scheme compiles out
     var freePassUsed: Bool { get { state.freePassUsed } set { state.freePassUsed = newValue } }
     var userOptedOut: Bool {
         get { state.userOptedOut }
@@ -175,7 +175,7 @@ class ProTransitionManager {
             SearchDiscoveryHint.shared.cancel()
         }
     }
-    // periphery:ignore - written by QAMenu, which the Release scheme compiles out
+    // periphery:ignore - written by the DEBUG-only QA harness, which the Release scheme compiles out
     var hasTriggeredPostExpirationSwitcher: Bool { get { state.hasTriggeredPostExpirationSwitcher } set { state.hasTriggeredPostExpirationSwitcher = newValue } }
 
     var shouldShowBadgeDot: Bool {

@@ -63,26 +63,7 @@ class Menubar {
         // the WindowServer has already laid the menubar out at its imageless default size, then
         // invalidates NSStatusBarContentView mid-FBS-scene-update — `_NSDetectedLayoutRecursion`.
         applyMenubarIconPreferences()
-        #if DEBUG
-        installQAMenuMiddleClickMonitor()
-        #endif
     }
-
-    #if DEBUG
-    private static var qaMenuMiddleClickMonitor: Any?
-
-    // NSStatusBarButton doesn't forward `.otherMouseDown` to its action even when added to
-    // `sendAction(on:)`. A local event monitor sees the click before the button can swallow it.
-    private static func installQAMenuMiddleClickMonitor() {
-        qaMenuMiddleClickMonitor = NSEvent.addLocalMonitorForEvents(matching: .otherMouseDown) { event in
-            guard event.buttonNumber == 2,
-                  let buttonWindow = statusItem?.button?.window,
-                  event.window === buttonWindow else { return event }
-            QAMenu.toggleVisibility()
-            return nil
-        }
-    }
-    #endif
 
     static func refreshLicenseMenuItems() {
         guard upgradeToProMenuItem != nil else { return }

@@ -94,7 +94,7 @@ enum PreferencesPersistenceCheck {
     }
 
     #if DEBUG
-    /// QA hook (wired into `QAMenu`): show either dialog variant on demand, using the real
+    /// QA hook (wired into `QaSurfaces`/`QaTrial`): show either dialog variant on demand, using the real
     /// preferences-plist path, without having to actually symlink or lock a file.
     static func debugShowDialog(symlinked: Bool) {
         let path = "\(preferencesDirectory())/\(App.bundleIdentifier).plist"

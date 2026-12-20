@@ -320,7 +320,6 @@
 		BF0C8F40C2D0FF7601D926D3 /* LightweightTimer.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0C8363D45FECB8D6F8DCD5 /* LightweightTimer.swift */; };
 		BF0C8F8F1B7A3C4D5E6F7082 /* ContextMenuEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0C8F8E1B7A3C4D5E6F7081 /* ContextMenuEvents.swift */; };
 		BF0C8F9B8014AD21E68B1349 /* HelperExtensionsTestable.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0C810FA0F6BC70E5886E11 /* HelperExtensionsTestable.swift */; };
-		BF0CA0001111222233334444 /* QAMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0CA0005555666677778888 /* QAMenu.swift */; };
 		BF0CA0019999AAAABBBB0001 /* QaSurfaces.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0CA0019999AAAABBBB0002 /* QaSurfaces.swift */; };
 		BF0CA0019999AAAABBBB0003 /* QaTrial.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0CA0019999AAAABBBB0004 /* QaTrial.swift */; };
 		AB19CA019999AAAABBBB0001 /* QaLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB19CA019999AAAABBBB0002 /* QaLifecycle.swift */; };
@@ -801,7 +800,6 @@
 		BF0C8F8E1B7A3C4D5E6F7081 /* ContextMenuEvents.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ContextMenuEvents.swift; sourceTree = "<group>"; };
 		BF0C8FAF34022E23582797F3 /* ScrollwheelEvents.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ScrollwheelEvents.swift; sourceTree = "<group>"; };
 		BF0C8FB9777EE9BE74EF542B /* zh-HK */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.strings; name = "zh-HK"; path = Localizable.strings; sourceTree = "<group>"; };
-		BF0CA0005555666677778888 /* QAMenu.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = QAMenu.swift; sourceTree = "<group>"; };
 		BF0CA0019999AAAABBBB0002 /* QaSurfaces.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = QaSurfaces.swift; sourceTree = "<group>"; };
 		BF0CA0019999AAAABBBB0004 /* QaTrial.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = QaTrial.swift; sourceTree = "<group>"; };
 		AB19CA019999AAAABBBB0002 /* QaLifecycle.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = QaLifecycle.swift; sourceTree = "<group>"; };
@@ -1502,7 +1500,6 @@
 				5FBB24D22F389A0400BF7E14 /* Benchmark.swift */,
 				5FBB24E02F389A0400BF7E14 /* MainThreadStall.swift */,
 				5FBB24E22F389A0400BF7E14 /* MainThreadWatchdog.swift */,
-				BF0CA0005555666677778888 /* QAMenu.swift */,
 				BF0CA0019999AAAABBBB0002 /* QaSurfaces.swift */,
 				BF0CA0019999AAAABBBB0004 /* QaTrial.swift */,
 				AB19CA019999AAAABBBB0002 /* QaLifecycle.swift */,
@@ -2692,7 +2689,6 @@
 				BF0C8F40C2D0FF7601D926D3 /* LightweightTimer.swift in Sources */,
 				BF0C88A9AB286CB7CDC1019E /* MainMenu.swift in Sources */,
 				BF0C826C7F8C5F68732FD75B /* DebugMenu.swift in Sources */,
-				BF0CA0001111222233334444 /* QAMenu.swift in Sources */,
 				BF0CA0019999AAAABBBB0001 /* QaSurfaces.swift in Sources */,
 				BF0CA0019999AAAABBBB0003 /* QaTrial.swift in Sources */,
 				AB19CA019999AAAABBBB0001 /* QaLifecycle.swift in Sources */,
