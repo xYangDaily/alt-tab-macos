@@ -50,7 +50,17 @@
 "Always" = "Selalu";
 "Always send crash reports" = "Selalu kirim laporan kerusakan";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Always shown" = "Selalu ditampilkan";
 "Dismiss Gesture" = "Gestur menutup";
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Exit shortcut" = "Pintasan keluar";
+"Hold to show" = "Tahan untuk menampilkan";
+"Mode" = "Mode";
+/* No comment provided by engineer. */
+"Trigger mode" = "Mode pemicu";
 "and press" = "lalu tekan";
 "Animations" = "Animasi";
 "App Icons" = "Ikon Aplikasi";

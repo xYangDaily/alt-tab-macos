@@ -50,7 +50,17 @@
 "Always" = "Altijd";
 "Always send crash reports" = "Altijd crashrapporten versturen";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Always shown" = "Altijd zichtbaar";
 "Dismiss Gesture" = "Gebaar om te sluiten";
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Exit shortcut" = "Sneltoets om te sluiten";
+"Hold to show" = "Vasthouden om te tonen";
+"Mode" = "Modus";
+/* No comment provided by engineer. */
+"Trigger mode" = "Triggermodus";
 "and press" = "en druk op";
 "Animations" = "Animaties";
 "App Icons" = "App-symbolen";

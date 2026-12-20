@@ -50,7 +50,17 @@
 "Always" = "常に";
 "Always send crash reports" = "常にクラッシュレポートを送信";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Always shown" = "常に表示";
 "Dismiss Gesture" = "終了ジェスチャ";
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Exit shortcut" = "終了ショートカット";
+"Hold to show" = "押している間表示";
+"Mode" = "モード";
+/* No comment provided by engineer. */
+"Trigger mode" = "トリガーモード";
 "and press" = "を押す";
 "Animations" = "アニメーション";
 "App Icons" = "App アイコン";

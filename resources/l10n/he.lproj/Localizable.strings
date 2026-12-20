@@ -50,7 +50,17 @@
 "Always" = "תמיד";
 "Always send crash reports" = "שלח תמיד דיווחי קריסה";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Always shown" = "מוצג תמיד";
 "Dismiss Gesture" = "מחוות סגירה";
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Exit shortcut" = "קיצור יציאה";
+"Hold to show" = "החזקה להצגה";
+"Mode" = "מצב";
+/* No comment provided by engineer. */
+"Trigger mode" = "מצב הפעלה";
 "and press" = "ולחץ על";
 "Animations" = "אנימציות";
 "App Icons" = "סמלי יישומים";

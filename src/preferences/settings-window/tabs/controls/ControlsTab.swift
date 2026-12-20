@@ -68,6 +68,7 @@ class ControlsTab {
     ]
     private static let removableShortcutPreferences = [
         "holdShortcut", "nextWindowShortcut",
+        "triggerSource", "triggerGesture", "exitShortcut", "exitGesture",
         "appsToShow", "spacesToShow", "cycleScope", "screensToShow",
         "showMinimizedWindows", "showHiddenWindows", "showFullscreenWindows", "showWindowlessApps",
         "windowOrder", "shortcutStyle",
@@ -88,6 +89,7 @@ class ControlsTab {
 
     private static var editor: ShortcutEditor!
     private static var gestureEditorView: NSView?
+    private static var gestureTriggerBinding: TriggerBinding?
     private static var gestureEditorTabControl: NSSegmentedControl?
     /// Outer container of the gesture editor — used by `ensureGesturePaneBuilt` to append a pane
     /// to it the first time the user selects that segment. Kept weak via the static-let pattern
@@ -159,6 +161,7 @@ class ControlsTab {
         tabSegmentSearchableStrings.removeAll()
         editor = nil
         gestureEditorView = nil
+        gestureTriggerBinding = nil
         gestureEditorTabControl = nil
         gestureEditorContainer = nil
         gestureFilteringPane = nil
@@ -180,12 +183,31 @@ class ControlsTab {
             refreshShortcutUi()
         case "nextWindowGesture":
             refreshGestureRow()
+            refreshShortcutRows()
+            editor?.refreshFromCurrentBind()
+            gestureTriggerBinding?.bind(toShortcut: Preferences.gestureIndex)
+        case let k where k.hasPrefix("triggerSource"):
+            let index = Preferences.nameToIndex(k)
+            applyShortcutPreference(Preferences.indexToName("holdShortcut", index))
+            applyShortcutPreference(Preferences.indexToName("nextWindowShortcut", index))
+            refreshGestureRow()
+            refreshShortcutRows()
+            editor?.refreshFromCurrentBind()
+            gestureTriggerBinding?.bind(toShortcut: Preferences.gestureIndex)
+        case let k where k.hasPrefix("triggerGesture") || k.hasPrefix("exitGesture") || k == "switcherDismissGesture":
+            refreshGestureRow()
+            refreshShortcutRows()
+            editor?.refreshFromCurrentBind()
+            gestureTriggerBinding?.bind(toShortcut: Preferences.gestureIndex)
+        case let k where k.hasPrefix("exitShortcut"):
+            applyExitShortcutPreference(Preferences.nameToIndex(k))
+            refreshShortcutRows()
         case let k where isShortcutPreferenceKey(k):
             let i = Preferences.nameToIndex(k)
-            if i < Preferences.shortcutCount {
+            if i < Preferences.shortcutCount || i == Preferences.gestureIndex {
                 // If the changed key targets the currently-bound editor, refresh it so the
                 // recorder displays the new value. Otherwise the value lives in Preferences and
-                // doesn't need any UI work.
+                // doesn't need any UI work. A slot in gesture mode opts out inside applyShortcutPreference.
                 if i == selectedShortcutIndex { editor?.refreshFromCurrentBind() }
                 applyShortcutPreference(k)
             } else {
@@ -202,6 +224,7 @@ class ControlsTab {
         case let k where isOverrideKey(k):
             // An override key changed (e.g. user picked a different value, or remembered-restore wrote).
             editor?.refreshFromCurrentBind()
+            gestureTriggerBinding?.bind(toShortcut: Preferences.gestureIndex)
             AppearanceTab.refreshAllOverrideInfoLabels()
         case "arrowKeysEnabled" where arrowKeysCheckbox == nil:
             applyArrowKeysPreferenceWithoutDialogs()
@@ -350,31 +373,14 @@ class ControlsTab {
 
     // MARK: - Gesture editor
 
-    /// Fixed-bind editor for the gesture. Same shape as the shortcut editor (Filtering /
-    /// Appearance / Ordering panes), but with a single dropdown for the gesture trigger and bound
-    /// permanently to `Preferences.gestureIndex`. Built once, never rebinds.
+    /// Fixed-bind editor for the gesture slot. Same shape as the shortcut editor (Trigger section,
+    /// then Filtering / Appearance / Ordering panes), bound permanently to `Preferences.gestureIndex`.
+    /// Built once; `gestureTriggerBinding` lets later preference changes refresh its Trigger section.
     private static func makeGestureEditor() -> NSView {
-        let message = NSLocalizedString("You may need to disable some conflicting system gestures", comment: "")
-        let openTrackpad = NSButton(title: NSLocalizedString("Open Trackpad Settings…", comment: ""), target: self, action: #selector(openSystemGestures(_:)))
-        let infoBtn = LabelAndControl.makeInfoButton(searchableTooltipTexts: [message], onMouseEntered: { event, view in
-            Popover.shared.show(event: event, positioningView: view, message: message, extraView: openTrackpad)
-        })
-        let gestureDropdown = LabelAndControl.makeDropdown("nextWindowGesture", GesturePreference.allCases)
-        let triggerContent = NSStackView()
-        triggerContent.orientation = .horizontal
-        triggerContent.alignment = .centerY
-        triggerContent.setViews([gestureDropdown], in: .trailing)
-        triggerContent.setViews([infoBtn], in: .leading)
-        triggerContent.heightAnchor.constraint(equalToConstant: ShortcutEditor.triggerRowContentHeight).isActive = true
-
         let width = shortcutEditorContentWidth
-        let triggerTable = TableGroupView(width: width)
-        triggerTable.addRow(TableGroupView.Row(leftTitle: ShortcutEditor.triggerLabel, rightViews: [triggerContent]))
-        // What the fingers do while the switcher is open. A choice rather than a fixed gesture: four fingers up is
-        // Mission Control and four down is App Exposé, so which direction is free depends on the user's own setup.
-        let dismissDropdown = LabelAndControl.makeDropdown("switcherDismissGesture", SwitcherDismissGesture.allCases)
-        triggerTable.addRow(TableGroupView.Row(leftTitle: NSLocalizedString("Dismiss Gesture", comment: ""),
-                                              rightViews: [dismissDropdown]))
+        let trigger = TriggerBinding(width: width)
+        trigger.bind(toShortcut: Preferences.gestureIndex)
+        gestureTriggerBinding = trigger
 
         // Section-level search registration: every pane's static strings go into the active
         // SettingsSearchIndex even though we haven't built the panes yet. This keeps the
@@ -417,9 +423,9 @@ class ControlsTab {
         container.orientation = .vertical
         container.alignment = .leading
         container.spacing = TableGroupSetView.tableGroupSpacing
-        container.addArrangedSubview(triggerTable)
+        container.addArrangedSubview(trigger.view)
         container.addArrangedSubview(tabControl)
-        container.setCustomSpacing(10, after: triggerTable)
+        container.setCustomSpacing(10, after: trigger.view)
         gestureEditorContainer = container
 
         // Build the initially-selected pane so the editor isn't empty when first shown.
@@ -488,9 +494,8 @@ class ControlsTab {
         }
         for index in 0..<count {
             let row = shortcutRows[index]
-            row.setContent(shortcutTitle(index), shortcutSummary(index))
+            row.setContent(shortcutTitle(index), triggerSummary(index))
             row.setSelected(index == selectedShortcutIndex && selectedShortcutIndex != gestureSelectionIndex)
-            row.setProBadge(index >= 1)
             rows.addArrangedSubview(row)
             // Re-create the row↔stack width constraint each layout: AppKit drops it when the row is
             // removed from the stack by `clearArrangedSubviews`. The row's height constraint is
@@ -564,10 +569,6 @@ class ControlsTab {
     private static func addShortcutSlot() {
         let currentCount = Preferences.shortcutCount
         guard currentCount < Preferences.maxShortcutCount else { return }
-        if currentCount >= 1 && LicenseManager.shared.isProLocked {
-            UpgradeTab.navigateToUpgradeTab(for: .shortcuts)
-            return
-        }
         resetShortcutPreferences(currentCount)
         setAddedShortcutTriggerDefaults(currentCount)
         selectedShortcutIndex = currentCount
@@ -621,7 +622,10 @@ class ControlsTab {
         return NSLocalizedString("Shortcut", comment: "") + " " + String(index + 1)
     }
 
-    private static func shortcutSummary(_ index: Int) -> String {
+    /// What triggers the slot: the gesture it is set to, or the hold-and-press shortcut. One summary for every row —
+    /// a shortcut slot can be a gesture and the gesture row can be a shortcut once their mode says so.
+    private static func triggerSummary(_ index: Int) -> String {
+        if Preferences.triggerSource(index) == .gesture { return Preferences.gestureTrigger(index).localizedString }
         let holdShortcut = Preferences.shortcut(Preferences.indexToName("holdShortcut", index))?.keyEquivalent ?? ""
         let nextWindowShortcut = Preferences.shortcut(Preferences.indexToName("nextWindowShortcut", index))?.keyEquivalent ?? ""
         if nextWindowShortcut.isEmpty { return holdShortcut }
@@ -633,15 +637,14 @@ class ControlsTab {
     /// new modifier + key combo immediately, without rebuilding the whole sidebar.
     static func refreshShortcutRowContent(forIndex index: Int) {
         guard index >= 0, index < shortcutRows.count else { return }
-        shortcutRows[index].setContent(shortcutTitle(index), shortcutSummary(index))
+        shortcutRows[index].setContent(shortcutTitle(index), triggerSummary(index))
     }
 
     private static func gestureTitle() -> String { NSLocalizedString("Gesture", comment: "") }
-    private static func gestureSummary() -> String { Preferences.nextWindowGesture.localizedString }
 
     private static func refreshGestureRow() {
         guard let gestureSidebarRow else { return }
-        gestureSidebarRow.setContent(gestureTitle(), gestureSummary())
+        gestureSidebarRow.setContent(gestureTitle(), triggerSummary(Preferences.gestureIndex))
         gestureSidebarRow.setSelected(selectedShortcutIndex == gestureSelectionIndex)
     }
 
@@ -702,16 +705,33 @@ class ControlsTab {
     // MARK: - Shortcut registry (global keyboard binding)
 
     private static func applyActiveShortcutPreferences() {
-        (0..<Preferences.maxShortcutCount).forEach { index in
+        (0...Preferences.maxShortcutCount).forEach { index in
+            // A slot in gesture mode is driven by the trackpad, so its keyboard shortcuts must not fire; the gesture slot
+            // is the one slot not counted by shortcutCount, and it is live as a shortcut only when its mode says so.
+            let isActive = index == Preferences.gestureIndex
+                ? Preferences.triggerSource(index) == .shortcut
+                : index < Preferences.shortcutCount && Preferences.triggerSource(index) == .shortcut
             ["holdShortcut", "nextWindowShortcut"].forEach { base in
                 let key = Preferences.indexToName(base, index)
-                if index < Preferences.shortcutCount {
+                if isActive {
                     applyShortcutPreference(key)
                 } else {
                     removeShortcutIfExists(key)
                 }
             }
         }
+        (0...Preferences.maxShortcutCount).forEach { applyExitShortcutPreference($0) }
+    }
+
+    /// The exit shortcut of an always-shown slot is a local shortcut — it only means anything while the switcher is
+    /// open, like the cancel key. `index` scopes it to the session of that slot.
+    static func applyExitShortcutPreference(_ index: Int) {
+        let key = Preferences.indexToName("exitShortcut", index)
+        guard let shortcut = Preferences.shortcut(key) else {
+            removeShortcutIfExists(key)
+            return
+        }
+        addShortcut(.down, .local, shortcut, key, index)
     }
 
     @objc static func showShortcutsSettings() {
@@ -882,6 +902,9 @@ class ControlsTab {
         if id.hasPrefix("holdShortcut") || id.hasPrefix("nextWindowShortcut") {
             return shortcutTitle(Preferences.nameToIndex(id)) + " - " + ShortcutEditor.triggerLabel
         }
+        if id.hasPrefix("exitShortcut") {
+            return shortcutTitle(Preferences.nameToIndex(id)) + " - " + NSLocalizedString("Exit shortcut", comment: "")
+        }
         return staticShortcutLabels[id]
     }
 
@@ -944,9 +967,14 @@ class ControlsTab {
     }
 
     private static func applyShortcutPreference(_ controlId: String) {
-        if isShortcutPreferenceKey(controlId) && Preferences.nameToIndex(controlId) >= Preferences.shortcutCount {
-            removeShortcutIfExists(controlId)
-            return
+        let isSwitchingShortcut = controlId.hasPrefix("holdShortcut") || controlId.hasPrefix("nextWindowShortcut")
+        if isSwitchingShortcut {
+            let index = Preferences.nameToIndex(controlId)
+            let available = index == Preferences.gestureIndex || index < Preferences.shortcutCount
+            if !available || Preferences.triggerSource(index) == .gesture {
+                removeShortcutIfExists(controlId)
+                return
+            }
         }
         if controlId.hasPrefix("holdShortcut") {
             applyHoldShortcutPreference(controlId)
@@ -1028,7 +1056,7 @@ class ControlsTab {
     }
 
     // periphery:ignore:parameters sender - NSButton target/action signature
-    @objc private static func openSystemGestures(_ sender: NSButton) {
+    @objc static func openSystemGestures(_ sender: NSButton) {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Trackpad-Settings.extension")!)
     }
 

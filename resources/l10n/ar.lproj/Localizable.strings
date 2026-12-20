@@ -50,7 +50,17 @@
 "Always" = "دائمًا";
 "Always send crash reports" = "إرسال تقارير الأعطال دائمًا";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Always shown" = "ظاهر دائمًا";
 "Dismiss Gesture" = "إيماءة الإغلاق";
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Exit shortcut" = "اختصار الإغلاق";
+"Hold to show" = "استمرار الضغط للعرض";
+"Mode" = "الوضع";
+/* No comment provided by engineer. */
+"Trigger mode" = "وضع التشغيل";
 "and press" = "ثم اضغط";
 "Animations" = "الرسوم المتحركة";
 "App Icons" = "أيقونات التطبيقات";

@@ -50,7 +50,17 @@
 "Always" = "始终";
 "Always send crash reports" = "始终发送崩溃报告";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Always shown" = "常显";
 "Dismiss Gesture" = "退出手势";
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Exit shortcut" = "退出快捷键";
+"Hold to show" = "按住显示";
+"Mode" = "模式";
+/* No comment provided by engineer. */
+"Trigger mode" = "触发模式";
 "and press" = "然后按";
 "Animations" = "动画";
 "App Icons" = "应用图标";

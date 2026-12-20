@@ -50,7 +50,17 @@
 "Always" = "永遠";
 "Always send crash reports" = "永遠傳送當機報告";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Always shown" = "常顯";
 "Dismiss Gesture" = "退出手勢";
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Exit shortcut" = "退出快捷鍵";
+"Hold to show" = "按住顯示";
+"Mode" = "模式";
+/* No comment provided by engineer. */
+"Trigger mode" = "觸發模式";
 "and press" = "並按下";
 "Animations" = "動畫";
 "App Icons" = "App 圖像";

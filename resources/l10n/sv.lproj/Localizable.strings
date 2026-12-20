@@ -50,7 +50,17 @@
 "Always" = "Alltid";
 "Always send crash reports" = "Skicka alltid kraschrapporter";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Always shown" = "Alltid synlig";
 "Dismiss Gesture" = "Gest för att stänga";
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Exit shortcut" = "Avslutningsgenväg";
+"Hold to show" = "Håll för att visa";
+"Mode" = "Läge";
+/* No comment provided by engineer. */
+"Trigger mode" = "Utlösarläge";
 "and press" = "och tryck";
 "Animations" = "Animationer";
 "App Icons" = "Appikoner";

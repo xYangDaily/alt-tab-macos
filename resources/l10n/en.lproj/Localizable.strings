@@ -50,7 +50,17 @@
 "Always" = "Always";
 "Always send crash reports" = "Always send crash reports";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Always shown" = "Always shown";
 "Dismiss Gesture" = "Dismiss Gesture";
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Exit shortcut" = "Exit shortcut";
+"Hold to show" = "Hold to show";
+"Mode" = "Mode";
+/* No comment provided by engineer. */
+"Trigger mode" = "Trigger mode";
 "and press" = "and press";
 "Animations" = "Animations";
 "App Icons" = "App Icons";

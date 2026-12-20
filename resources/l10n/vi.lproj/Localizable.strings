@@ -50,7 +50,17 @@
 "Always" = "Luôn luôn";
 "Always send crash reports" = "Luôn gửi báo cáo sự cố";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Always shown" = "Luôn hiển thị";
 "Dismiss Gesture" = "Cử chỉ thoát";
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Exit shortcut" = "Phím tắt thoát";
+"Hold to show" = "Giữ để hiển thị";
+"Mode" = "Chế độ";
+/* No comment provided by engineer. */
+"Trigger mode" = "Chế độ kích hoạt";
 "and press" = "và nhấn";
 "Animations" = "Hoạt ảnh";
 "App Icons" = "Biểu tượng ứng dụng";

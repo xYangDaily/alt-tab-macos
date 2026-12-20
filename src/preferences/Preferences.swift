@@ -74,6 +74,12 @@ class Preferences {
             values[indexToName("appearanceThemeOverride", index)] = AppearanceThemePreference.system.indexAsString
             values[indexToName("shortcutStyleOverride", index)] = ShortcutStylePreference.doNothingOnRelease.indexAsString
             values[indexToName("previewFocusedWindowOverride", index)] = "false"
+            // The gesture slot is the one slot that is a gesture out of the box; every other slot is a shortcut.
+            values[indexToName("triggerSource", index)] = (index == maxShortcutCount ? TriggerSourcePreference.gesture : .shortcut).indexAsString
+            values[indexToName("exitGesture", index)] = SwitcherDismissGesture.disabled.indexAsString
+            if index < maxShortcutCount {
+                values[indexToName("triggerGesture", index)] = GesturePreference.disabled.indexAsString
+            }
         }
         return values
     }()
@@ -95,6 +101,56 @@ class Preferences {
     static var nextWindowShortcut: [Shortcut?] { (0..<shortcutCount).map { CachedUserDefaults.shortcut(indexToName("nextWindowShortcut", $0)) } }
     static var nextWindowGesture: GesturePreference { CachedUserDefaults.macroPref("nextWindowGesture", GesturePreference.allCases) }
     static var switcherDismissGesture: SwitcherDismissGesture { CachedUserDefaults.macroPref("switcherDismissGesture", SwitcherDismissGesture.allCases) }
+
+    /// Whether the slot is driven by a keyboard shortcut or by a trackpad gesture. Slot `gestureIndex` is the gesture
+    /// slot by default; `nextWindowGesture` stays its gesture key so existing users keep the gesture they configured.
+    static func triggerSource(_ index: Int) -> TriggerSourcePreference {
+        CachedUserDefaults.macroPref(indexToName("triggerSource", index), TriggerSourcePreference.allCases)
+    }
+
+    static func gestureTriggerKey(_ index: Int) -> String {
+        index == gestureIndex ? "nextWindowGesture" : indexToName("triggerGesture", index)
+    }
+
+    static func gestureTrigger(_ index: Int) -> GesturePreference {
+        CachedUserDefaults.macroPref(gestureTriggerKey(index), GesturePreference.allCases)
+    }
+
+    /// The gesture that dismisses the switcher opened by `index`'s slot. Until a slot sets one of its own it follows
+    /// the global `switcherDismissGesture` it grew out of, so the gesture people already picked keeps working.
+    static func exitGesture(_ index: Int) -> SwitcherDismissGesture {
+        let key = indexToName("exitGesture", index)
+        if all[key] != nil { return CachedUserDefaults.macroPref(key, SwitcherDismissGesture.allCases) }
+        return switcherDismissGesture
+    }
+
+    static func exitShortcut(_ index: Int) -> Shortcut? {
+        CachedUserDefaults.shortcut(indexToName("exitShortcut", index))
+    }
+
+    /// The shortcut or gesture slots, in order. Only slots set to gesture mode with a gesture chosen can trigger.
+    static func gestureTriggerSlots() -> [(index: Int, gesture: GesturePreference)] {
+        (0...maxShortcutCount).compactMap { index in
+            guard triggerSource(index) == .gesture else { return nil }
+            let gesture = gestureTrigger(index)
+            return gesture == .disabled ? nil : (index, gesture)
+        }
+    }
+
+    static func hasAnyExitGesture() -> Bool {
+        (0...maxShortcutCount).contains { exitGesture($0) != .disabled }
+    }
+
+    /// Releasing the trigger usually commits the selection and closes the switcher; the two styles that leave it on
+    /// screen are the "always shown" trigger mode, which brings the exit method into play.
+    static func triggerMode(_ index: Int) -> TriggerModePreference {
+        effectiveShortcutStyle(index) == .focusOnRelease ? .holdToShow : .alwaysShown
+    }
+
+    static func setTriggerMode(_ index: Int, _ mode: TriggerModePreference) {
+        let style: ShortcutStylePreference = mode == .holdToShow ? .focusOnRelease : .doNothingOnRelease
+        set(indexToName("shortcutStyleOverride", index), style.indexAsString)
+    }
     static var focusWindowShortcut: Shortcut? { CachedUserDefaults.shortcut("focusWindowShortcut") }
     static var previousWindowShortcut: Shortcut? { CachedUserDefaults.shortcut("previousWindowShortcut") }
     static var cancelShortcut: Shortcut? { CachedUserDefaults.shortcut("cancelShortcut") }

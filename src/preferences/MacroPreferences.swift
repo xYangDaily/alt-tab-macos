@@ -69,6 +69,34 @@ extension SwitcherDismissGesture: MacroPreference {
     }
 }
 
+/// How a trigger slot is activated. Merging the shortcut slots and the gesture slot into one "Mode" choice means
+/// either kind of slot can be driven by either kind of input.
+enum TriggerSourcePreference: CaseIterable, MacroPreference {
+    case shortcut
+    case gesture
+
+    var localizedString: LocalizedString {
+        switch self {
+            case .shortcut: return NSLocalizedString("Shortcut", comment: "")
+            case .gesture: return NSLocalizedString("Gesture", comment: "")
+        }
+    }
+}
+
+/// What releasing the trigger does. This presents the existing `ShortcutStylePreference`: Focus commits the selection
+/// and closes (the switcher was only up while the trigger was held), while Hold and Search leave it on screen.
+enum TriggerModePreference: CaseIterable, MacroPreference {
+    case holdToShow
+    case alwaysShown
+
+    var localizedString: LocalizedString {
+        switch self {
+            case .holdToShow: return NSLocalizedString("Hold to show", comment: "")
+            case .alwaysShown: return NSLocalizedString("Always shown", comment: "")
+        }
+    }
+}
+
 enum LanguagePreference: CaseIterable, MacroPreference {
     case systemDefault
     case indonesian

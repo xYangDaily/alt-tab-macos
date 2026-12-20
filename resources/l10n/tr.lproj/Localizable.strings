@@ -50,7 +50,17 @@
 "Always" = "Her zaman";
 "Always send crash reports" = "Çökme raporlarını her zaman gönder";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Always shown" = "Her zaman görünür";
 "Dismiss Gesture" = "Kapatma hareketi";
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Exit shortcut" = "Çıkış kısayolu";
+"Hold to show" = "Göstermek için basılı tut";
+"Mode" = "Mod";
+/* No comment provided by engineer. */
+"Trigger mode" = "Tetikleme modu";
 "and press" = "ve basın";
 "Animations" = "Animasyonlar";
 "App Icons" = "Uygulama simgeleri";

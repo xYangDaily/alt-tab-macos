@@ -73,14 +73,11 @@ enum ShortcutActions {
     }
 
     static func execute(_ id: String, pressedAt: DispatchTime? = nil) {
-        // Gate *pressing* a Pro-only shortcut slot (index >= 1). Without this, configured Cmd+Tab
-        // variants past the first keep working after Day15 lock. Mirrors the `.search` gate in
-        // `TilesView` and the slot-add gate in `addShortcutSlot()`.
-        if id.hasPrefix("holdShortcut") || id.hasPrefix("nextWindowShortcut") {
-            let index = Preferences.nameToIndex(id)
-            if index >= 1 {
-                if !ProFeature.extraShortcut(index: index).attemptUse() { return }
-            }
+        // The exit shortcut of an always-shown slot: only registered as a local shortcut, so it can only fire while
+        // the switcher is open. It leaves the switcher without focusing anything, like the cancel key.
+        if id.hasPrefix("exitShortcut") {
+            if SwitcherSession.isActive { App.hideUi() }
+            return
         }
         if let action = find(id) {
             action.perform()

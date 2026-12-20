@@ -50,7 +50,17 @@
 "Always" = "항상";
 "Always send crash reports" = "항상 충돌 보고서 보내기";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Always shown" = "항상 표시";
 "Dismiss Gesture" = "닫기 제스처";
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Exit shortcut" = "종료 단축키";
+"Hold to show" = "누르는 동안 표시";
+"Mode" = "모드";
+/* No comment provided by engineer. */
+"Trigger mode" = "트리거 모드";
 "and press" = "그리고 누르기";
 "Animations" = "애니메이션";
 "App Icons" = "앱 아이콘";

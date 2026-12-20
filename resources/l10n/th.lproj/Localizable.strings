@@ -50,7 +50,17 @@
 "Always" = "เสมอ";
 "Always send crash reports" = "ส่งรายงานการขัดข้องเสมอ";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Always shown" = "แสดงตลอดเวลา";
 "Dismiss Gesture" = "ท่าทางปิด";
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Exit shortcut" = "คีย์ลัดออก";
+"Hold to show" = "กดค้างเพื่อแสดง";
+"Mode" = "โหมด";
+/* No comment provided by engineer. */
+"Trigger mode" = "โหมดทริกเกอร์";
 "and press" = "แล้วกด";
 "Animations" = "แอนิเมชัน";
 "App Icons" = "ไอคอนแอป";

@@ -50,7 +50,17 @@
 "Always" = "Sempre";
 "Always send crash reports" = "Sempre enviar relatórios de falha";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Always shown" = "Sempre visível";
 "Dismiss Gesture" = "Gesto para fechar";
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Exit shortcut" = "Atalho para sair";
+"Hold to show" = "Segurar para mostrar";
+"Mode" = "Modo";
+/* No comment provided by engineer. */
+"Trigger mode" = "Modo de acionamento";
 "and press" = "e pressione";
 "Animations" = "Animações";
 "App Icons" = "Ícones de Apps";

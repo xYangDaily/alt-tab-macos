@@ -149,6 +149,9 @@
 "Always send crash reports" = "Always send crash reports";
 
 /* No comment provided by engineer. */
+"Always shown" = "Always shown";
+
+/* No comment provided by engineer. */
 "and press" = "and press";
 
 /* No comment provided by engineer. */
@@ -371,6 +374,9 @@
 "Exceptions" = "Exceptions";
 
 /* No comment provided by engineer. */
+"Exit shortcut" = "Exit shortcut";
+
+/* No comment provided by engineer. */
 "Export settings…" = "Export settings…";
 
 /* No comment provided by engineer. */
@@ -473,6 +479,9 @@
 /* Onboarding popover, above the key to keep down */
 "hold" = "hold";
 
+/* No comment provided by engineer. */
+"Hold to show" = "Hold to show";
+
 /* LetsMove replacement alert */
 "I can move myself to the Applications folder if you'd like." = "I can move myself to the Applications folder if you'd like.";
 
@@ -565,6 +574,9 @@
 
 /* No comment provided by engineer. */
 "Miscellaneous" = "Miscellaneous";
+
+/* No comment provided by engineer. */
+"Mode" = "Mode";
 
 /* LetsMove replacement alert */
 "Move to Applications Folder" = "Move to Applications Folder";
@@ -958,6 +970,9 @@
 
 /* No comment provided by engineer. */
 "Trigger" = "Trigger";
+
+/* No comment provided by engineer. */
+"Trigger mode" = "Trigger mode";
 
 /* Illustration: window.checklist */
 "Trip checklist" = "Trip checklist";

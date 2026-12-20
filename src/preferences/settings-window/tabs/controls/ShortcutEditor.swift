@@ -57,7 +57,7 @@ final class ShortcutEditor {
 
     init(width: CGFloat) {
         editorWidth = width
-        trigger = TriggerBinding()
+        trigger = TriggerBinding(width: width)
 
         // Populate the active SettingsSearchIndex with every pane's static strings — this is the
         // section-level search registration that lets queries match content in panes that haven't
@@ -66,11 +66,6 @@ final class ShortcutEditor {
         SettingsSearchIndex.registerStrings(FilteringPane.searchableStrings)
         SettingsSearchIndex.registerStrings(AppearancePane.searchableStrings)
         SettingsSearchIndex.registerStrings(OrderingPane.searchableStrings)
-
-        let triggerTable = TableGroupView(width: width)
-        triggerTable.addRow(TableGroupView.Row(
-            leftTitle: ShortcutEditor.triggerLabel,
-            rightViews: [trigger.view]))
 
         let labels = [
             ShortcutEditor.tabLabelFiltering,
@@ -83,7 +78,7 @@ final class ShortcutEditor {
         let segmentWidth = width / CGFloat(labels.count)
         for i in 0..<labels.count { tabControl.setWidth(segmentWidth, forSegment: i) }
 
-        // The view tree is: triggerTable / tabControl / one of the three lazily-built panes.
+        // The view tree is: trigger section / tabControl / one of the three lazily-built panes.
         // With `distribution = .gravityAreas` (NSStackView's default) plus the `contentMinHeight`
         // constraint, NSStackView distributes the slack between gravity areas in ways that don't
         // match the simple "pack at the top" mental model — leaving a gap between the trigger
@@ -92,7 +87,7 @@ final class ShortcutEditor {
         // many panes have been built.
         let bottomSpacer = NSView()
         bottomSpacer.translatesAutoresizingMaskIntoConstraints = false
-        // The spacer must absorb slack ahead of any sibling. The triggerTable / tabControl /
+        // The spacer must absorb slack ahead of any sibling. The trigger view / tabControl /
         // pane views default to `.defaultLow` (250) hugging on the vertical axis, so we pin the
         // spacer well below that (1) — under `distribution = .fill`, NSStackView stretches the
         // lowest-hugging view first, which is what we want.
@@ -105,12 +100,12 @@ final class ShortcutEditor {
         outerContainer.alignment = .leading
         outerContainer.spacing = TableGroupSetView.tableGroupSpacing
         outerContainer.distribution = .fill
-        outerContainer.addArrangedSubview(triggerTable)
+        outerContainer.addArrangedSubview(trigger.view)
         outerContainer.addArrangedSubview(tabControl)
         outerContainer.addArrangedSubview(bottomSpacer)
-        // Extra breathing room below the Trigger row — it's the headline action of the editor
+        // Extra breathing room below the Trigger section — it's the headline action of the editor
         // and the tab control / content tables that follow are secondary configuration.
-        outerContainer.setCustomSpacing(10, after: triggerTable)
+        outerContainer.setCustomSpacing(10, after: trigger.view)
         outerContainer.heightAnchor.constraint(greaterThanOrEqualToConstant: ShortcutEditor.contentMinHeight).isActive = true
         view = outerContainer
 
@@ -204,37 +199,81 @@ final class ShortcutEditor {
     }
 }
 
-// MARK: - Trigger row (hold + next-window recorders)
+// MARK: - Trigger section (mode, binding, trigger mode, exit)
 
-/// The Trigger row owns two recorders (hold + next-window). They have a cross-reference: the
-/// next-window recorder is restricted to the modifiers of the hold key. On rebind we swap both
-/// recorders' identifiers, refresh both displayed values, and resync `shortcutControls` so other
-/// modules (CustomRecorderControl, the conflict detector) find the right control.
+/// The Trigger section of a slot's editor. A slot is driven either by a keyboard shortcut or by a trackpad gesture, so
+/// the Mode dropdown swaps the binding controls for the one chosen. Trigger mode is what releasing the trigger does:
+/// hold to show commits the selection and closes, always shown leaves the switcher up — and an always-shown slot
+/// needs an exit method, offered as a shortcut and as a gesture.
+///
+/// The section rebinds across slots like the rest of the editor: each control's identifier is replaced with the bound
+/// slot's preference key, so a change is saved against the right slot without a per-slot control.
 final class TriggerBinding {
     let view: NSView
     private let holdRecorder: CustomRecorderControl
     private let nextRecorder: CustomRecorderControl
-    private let andPressLabel: NSTextField
+    private let shortcutContent: NSStackView
+    private let gestureContent: NSStackView
+    private let modeDropdown = PopupButtonLikeSystemSettings()
+    private let gestureDropdown = PopupButtonLikeSystemSettings()
+    private let triggerModeDropdown = PopupButtonLikeSystemSettings()
+    private let exitRecorder: CustomRecorderControl
+    private let exitGestureDropdown = PopupButtonLikeSystemSettings()
+    private let triggerModeRow: TableGroupView.RowInfo
+    private let exitShortcutRow: TableGroupView.RowInfo
+    private let exitGestureRow: TableGroupView.RowInfo
     private static let holdLabelText = NSLocalizedString("Hold", comment: "")
     private static let andPressText = NSLocalizedString("and press", comment: "")
     // The next-window recorder's human-readable name, stored alongside it in `shortcutControls`.
     private static let selectNextText = NSLocalizedString("Select next window", comment: "")
+    private static let modeTitle = NSLocalizedString("Mode", comment: "")
+    private static let triggerModeTitle = NSLocalizedString("Trigger mode", comment: "")
+    private static let exitShortcutTitle = NSLocalizedString("Exit shortcut", comment: "")
+    private static let dismissGestureTitle = NSLocalizedString("Dismiss Gesture", comment: "")
     private var currentIndex: Int = -1
 
-    init() {
-        // Placeholder identifier — replaced in bind().
+    init(width: CGFloat) {
+        // Placeholder identifiers — replaced in bind().
         holdRecorder = CustomRecorderControl(nil, false, "holdShortcut0")
         nextRecorder = CustomRecorderControl(nil, true, "nextWindowShortcut0")
+        exitRecorder = CustomRecorderControl(nil, true, "exitShortcut")
 
         let holdLabelField = LabelAndControl.makeLabel(TriggerBinding.holdLabelText)
-        andPressLabel = LabelAndControl.makeLabel(TriggerBinding.andPressText)
+        let andPressLabel = LabelAndControl.makeLabel(TriggerBinding.andPressText)
+        shortcutContent = NSStackView(views: [holdLabelField, holdRecorder, andPressLabel, nextRecorder])
+        shortcutContent.orientation = .horizontal
+        shortcutContent.alignment = .centerY
+        shortcutContent.spacing = TableGroupView.spacing
+        shortcutContent.heightAnchor.constraint(equalToConstant: ShortcutEditor.triggerRowContentHeight).isActive = true
 
-        let stack = NSStackView(views: [holdLabelField, holdRecorder, andPressLabel, nextRecorder])
-        stack.orientation = .horizontal
-        stack.alignment = .centerY
-        stack.spacing = TableGroupView.spacing
-        stack.heightAnchor.constraint(equalToConstant: ShortcutEditor.triggerRowContentHeight).isActive = true
-        view = stack
+        let message = NSLocalizedString("You may need to disable some conflicting system gestures", comment: "")
+        let openTrackpad = NSButton(title: NSLocalizedString("Open Trackpad Settings…", comment: ""), target: ControlsTab.self, action: #selector(ControlsTab.openSystemGestures(_:)))
+        let infoBtn = LabelAndControl.makeInfoButton(searchableTooltipTexts: [message], onMouseEntered: { event, view in
+            Popover.shared.show(event: event, positioningView: view, message: message, extraView: openTrackpad)
+        })
+        gestureContent = NSStackView(views: [gestureDropdown, infoBtn])
+        gestureContent.orientation = .horizontal
+        gestureContent.alignment = .centerY
+        gestureContent.spacing = TableGroupView.spacing
+
+        let triggerContent = NSStackView(views: [shortcutContent, gestureContent])
+        triggerContent.orientation = .horizontal
+        triggerContent.alignment = .centerY
+        triggerContent.spacing = TableGroupView.spacing
+        triggerContent.heightAnchor.constraint(equalToConstant: ShortcutEditor.triggerRowContentHeight).isActive = true
+
+        TriggerBinding.fill(modeDropdown, TriggerSourcePreference.allCases)
+        TriggerBinding.fill(gestureDropdown, GesturePreference.allCases)
+        TriggerBinding.fill(triggerModeDropdown, TriggerModePreference.allCases)
+        TriggerBinding.fill(exitGestureDropdown, SwitcherDismissGesture.allCases)
+
+        let table = TableGroupView(width: width)
+        table.addRow(TableGroupView.Row(leftTitle: TriggerBinding.modeTitle, rightViews: [modeDropdown]))
+        table.addRow(TableGroupView.Row(leftTitle: ShortcutEditor.triggerLabel, rightViews: [triggerContent]))
+        triggerModeRow = table.addRow(TableGroupView.Row(leftTitle: TriggerBinding.triggerModeTitle, rightViews: [triggerModeDropdown]))
+        exitShortcutRow = table.addRow(TableGroupView.Row(leftTitle: TriggerBinding.exitShortcutTitle, rightViews: [exitRecorder]))
+        exitGestureRow = table.addRow(TableGroupView.Row(leftTitle: TriggerBinding.dismissGestureTitle, rightViews: [exitGestureDropdown]))
+        view = table
 
         // Recorder edits need three things to happen in order:
         // 1. Persist the new shortcut into `Preferences` (via `controlWasChanged`). Otherwise
@@ -257,6 +296,34 @@ final class TriggerBinding {
             ControlsTab.shortcutChangedCallback(self.nextRecorder)
             ControlsTab.refreshShortcutRowContent(forIndex: self.currentIndex)
         }
+        exitRecorder.onAction = { [weak self] _ in
+            guard let self else { return }
+            LabelAndControl.controlWasChanged(self.exitRecorder, nil)
+            ControlsTab.applyExitShortcutPreference(self.currentIndex)
+        }
+        modeDropdown.onAction = { [weak self] _ in
+            guard let self else { return }
+            Preferences.set(Preferences.indexToName("triggerSource", self.currentIndex), String(self.modeDropdown.indexOfSelectedItem))
+        }
+        gestureDropdown.onAction = { [weak self] _ in
+            guard let self else { return }
+            Preferences.set(Preferences.gestureTriggerKey(self.currentIndex), String(self.gestureDropdown.indexOfSelectedItem))
+        }
+        triggerModeDropdown.onAction = { [weak self] _ in
+            guard let self else { return }
+            let mode: TriggerModePreference = self.triggerModeDropdown.indexOfSelectedItem == 0 ? .holdToShow : .alwaysShown
+            Preferences.setTriggerMode(self.currentIndex, mode)
+        }
+        exitGestureDropdown.onAction = { [weak self] _ in
+            guard let self else { return }
+            Preferences.set(Preferences.indexToName("exitGesture", self.currentIndex), String(self.exitGestureDropdown.indexOfSelectedItem))
+        }
+    }
+
+    private static func fill(_ popup: NSPopUpButton, _ cases: [MacroPreference]) {
+        popup.addItems(withTitles: cases.map { $0.localizedString })
+        SettingsSearchIndex.registerStrings(cases.map { $0.localizedString })
+        SettingsSearchIndex.registerTarget(SettingsWindow.highlightTarget(popup))
     }
 
     func bind(toShortcut index: Int) {
@@ -264,6 +331,7 @@ final class TriggerBinding {
         if currentIndex >= 0 {
             ControlsTab.shortcutControls.removeValue(forKey: Preferences.indexToName("holdShortcut", currentIndex))
             ControlsTab.shortcutControls.removeValue(forKey: Preferences.indexToName("nextWindowShortcut", currentIndex))
+            ControlsTab.shortcutControls.removeValue(forKey: Preferences.indexToName("exitShortcut", currentIndex))
         }
         currentIndex = index
         let holdKey = Preferences.indexToName("holdShortcut", index)
@@ -274,12 +342,42 @@ final class TriggerBinding {
         nextRecorder.objectValue = Preferences.shortcut(nextKey)
         ControlsTab.shortcutControls[holdKey] = (holdRecorder, TriggerBinding.holdLabelText)
         ControlsTab.shortcutControls[nextKey] = (nextRecorder, TriggerBinding.selectNextText)
+        let exitKey = Preferences.indexToName("exitShortcut", index)
+        exitRecorder.identifier = NSUserInterfaceItemIdentifier(exitKey)
+        exitRecorder.objectValue = Preferences.shortcut(exitKey)
+        ControlsTab.shortcutControls[exitKey] = (exitRecorder, TriggerBinding.exitShortcutTitle)
         // Reapply modifier restriction on the next-window recorder based on the hold shortcut.
         if let holdModifiers = Preferences.shortcut(holdKey)?.modifierFlags {
             nextRecorder.restrictModifiers(holdModifiers)
         } else {
             nextRecorder.restrictModifiers([])
         }
+        modeDropdown.identifier = NSUserInterfaceItemIdentifier(Preferences.indexToName("triggerSource", index))
+        modeDropdown.selectItem(at: Preferences.triggerSource(index).index)
+        gestureDropdown.identifier = NSUserInterfaceItemIdentifier(Preferences.gestureTriggerKey(index))
+        gestureDropdown.selectItem(at: Preferences.gestureTrigger(index).index)
+        triggerModeDropdown.identifier = NSUserInterfaceItemIdentifier(Preferences.indexToName("shortcutStyleOverride", index))
+        triggerModeDropdown.selectItem(at: Preferences.triggerMode(index).index)
+        exitGestureDropdown.identifier = NSUserInterfaceItemIdentifier(Preferences.indexToName("exitGesture", index))
+        exitGestureDropdown.selectItem(at: Preferences.exitGesture(index).index)
+        refreshVisibility()
+    }
+
+    private func refreshVisibility() {
+        let source = Preferences.triggerSource(currentIndex)
+        shortcutContent.isHidden = source != .shortcut
+        gestureContent.isHidden = source != .gesture
+        let alwaysShown = Preferences.triggerMode(currentIndex) == .alwaysShown
+        setRow(exitShortcutRow, hidden: !alwaysShown)
+        setRow(exitGestureRow, hidden: !alwaysShown)
+    }
+
+    /// TableGroupView has no row-level visibility: a row hides by hiding its view and the separators around it, which
+    /// lets the stack close the gap.
+    private func setRow(_ row: TableGroupView.RowInfo, hidden: Bool) {
+        row.view.isHidden = hidden
+        row.previousSeparator?.isHidden = hidden
+        row.nextSeparator?.isHidden = hidden
     }
 }
 

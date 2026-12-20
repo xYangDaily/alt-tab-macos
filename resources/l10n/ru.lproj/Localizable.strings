@@ -50,7 +50,17 @@
 "Always" = "Всегда";
 "Always send crash reports" = "Всегда отправлять отчёты о сбоях";
 /* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Always shown" = "Всегда отображать";
 "Dismiss Gesture" = "Жест закрытия";
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+/* No comment provided by engineer. */
+"Exit shortcut" = "Сочетание для выхода";
+"Hold to show" = "Удерживать для показа";
+"Mode" = "Режим";
+/* No comment provided by engineer. */
+"Trigger mode" = "Режим срабатывания";
 "and press" = "и нажмите";
 "Animations" = "Анимация";
 "App Icons" = "Значки приложений";

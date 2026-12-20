@@ -116,10 +116,10 @@ enum ProGatedPreferences {
             rememberedKey: "rememberedShortcutStyle",
             isProValue: { $0 == .searchOnRelease }))
 
-    // Per-shortcut overrides for shortcut 0 (the only index reachable while Pro is locked, since
-    // extra shortcuts >= 1 are hard-gated at trigger time). Snapshot/restore plumbing mirrors the
-    // global gates above. Registered defaults are the FREE values, so `snapshotAndDowngrade` is a
-    // no-op for unset overrides — only explicitly-set Pro overrides get snapshotted on lock.
+    // Per-shortcut overrides for shortcut 0. Snapshot/restore plumbing mirrors the global gates
+    // above. Registered defaults are the FREE values, so `snapshotAndDowngrade` is a no-op for
+    // unset overrides — only explicitly-set Pro overrides get snapshotted on lock. Extra shortcuts
+    // (index >= 1) have no gated override: they are free to add, so a locked user reaches them too.
     static let appearanceStyleOverride0 = PreferenceDefinition<AppearanceStylePreference>(
         key: "appearanceStyleOverride",
         gate: PreferenceGate(
