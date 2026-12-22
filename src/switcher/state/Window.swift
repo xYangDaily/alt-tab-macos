@@ -360,6 +360,49 @@ class Window {
         }
     }
 
+    /// A window can be sent to another Space when it has a WindowServer id for yabai to address and is not fullscreen:
+    /// macOS keeps a fullscreen window on a Space of its own.
+    func canBeSentToSpace() -> Bool {
+        !self.isWindowlessApp && !self.isFullscreen && cgWindowId != nil
+    }
+
+    /// Sends the window to a newly created desktop at the end of its display. macOS refuses in-process Space moves, so
+    /// this goes through yabai, like dropping a card past the last desktop does.
+    func sendToNewSpace() {
+        guard canBeSentToSpace(), let wid = cgWindowId else {
+            NSSound.beep()
+            return
+        }
+        YabaiBridge.createSpace(withWindow: wid) { created, message in
+            guard created else {
+                Logger.error { "could not move \(self.title) to a new Space: \(message)" }
+                return
+            }
+            DispatchQueue.main.async { Applications.syncSpacesState() }
+        }
+    }
+
+    /// Moves the window to the last desktop of the display it is on (the last desktop overall when its display is
+    /// unknown). Already being there is a no-op: the button asks for a destination it has reached.
+    func moveToLastSpace() {
+        guard canBeSentToSpace(), let wid = cgWindowId else {
+            NSSound.beep()
+            return
+        }
+        let screenSpaces = screenId.flatMap { Spaces.screenSpacesMap[$0] } ?? []
+        guard let destination = CardSpaceButtons.lastSpaceId(screenSpaces: screenSpaces,
+                  allSpaces: Spaces.idsAndIndexes.map(\.0)),
+              let destinationIndex = Spaces.idsAndIndexes.first(where: { $0.0 == destination })?.1,
+              !self.spaceIds.contains(destination) else { return }
+        YabaiBridge.moveWindow(wid, toSpaceIndex: destinationIndex) { moved, message in
+            guard moved else {
+                Logger.error { "could not move \(self.title) to Space \(destinationIndex): \(message)" }
+                return
+            }
+            DispatchQueue.main.async { Applications.syncSpacesState() }
+        }
+    }
+
     /// `onFronted` runs on main once step 1 has fronted the target (see `TilesPanel.orderOutOnceFronted`).
     func focus(_ onFronted: @escaping () -> Void = {}) {
         MainThreadStall.step()

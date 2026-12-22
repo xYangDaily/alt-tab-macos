@@ -64,7 +64,9 @@
 /* No comment provided by engineer. */
 /* No comment provided by engineer. */
 "Mouse exit" = "Fareyle çık";
+"Move to last Space" = "Son Alana Taşı";
 "Right click" = "Sağ tık";
+"Send to new Space" = "Yeni Alana Gönder";
 "Trigger mode" = "Tetikleme modu";
 "and press" = "ve basın";
 "Animations" = "Animasyonlar";

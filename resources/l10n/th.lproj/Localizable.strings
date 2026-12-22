@@ -64,7 +64,9 @@
 /* No comment provided by engineer. */
 /* No comment provided by engineer. */
 "Mouse exit" = "ออกด้วยเมาส์";
+"Move to last Space" = "ย้ายไปยังพื้นที่สุดท้าย";
 "Right click" = "คลิกขวา";
+"Send to new Space" = "ส่งไปยังพื้นที่ใหม่";
 "Trigger mode" = "โหมดทริกเกอร์";
 "and press" = "แล้วกด";
 "Animations" = "แอนิเมชัน";

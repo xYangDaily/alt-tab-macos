@@ -64,7 +64,9 @@
 /* No comment provided by engineer. */
 /* No comment provided by engineer. */
 "Mouse exit" = "Выход мышью";
+"Move to last Space" = "Переместить в последнее пространство";
 "Right click" = "Правый клик";
+"Send to new Space" = "Отправить в новое пространство";
 "Trigger mode" = "Режим срабатывания";
 "and press" = "и нажмите";
 "Animations" = "Анимация";

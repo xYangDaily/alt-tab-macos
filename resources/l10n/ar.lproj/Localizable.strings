@@ -64,7 +64,9 @@
 /* No comment provided by engineer. */
 /* No comment provided by engineer. */
 "Mouse exit" = "الإغلاق بالماوس";
+"Move to last Space" = "النقل إلى آخر مساحة";
 "Right click" = "نقرة يمنى";
+"Send to new Space" = "إرسال إلى مساحة جديدة";
 "Trigger mode" = "وضع التشغيل";
 "and press" = "ثم اضغط";
 "Animations" = "الرسوم المتحركة";

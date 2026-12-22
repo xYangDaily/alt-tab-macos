@@ -64,7 +64,9 @@
 /* No comment provided by engineer. */
 /* No comment provided by engineer. */
 "Mouse exit" = "Afsluiten met de muis";
+"Move to last Space" = "Naar laatste Space verplaatsen";
 "Right click" = "Rechterklik";
+"Send to new Space" = "Naar nieuwe Space sturen";
 "Trigger mode" = "Triggermodus";
 "and press" = "en druk op";
 "Animations" = "Animaties";

@@ -1,10 +1,14 @@
 import Cocoa
 
 class TileOverView: FlippedView {
+    private static let controlsMargin = CGFloat(3)
+    private static let controlsTop = CGFloat(2)
     var quitButton = TrafficLightButton(.quit, NSLocalizedString("Quit app", comment: ""))
     var closeButton = TrafficLightButton(.close, NSLocalizedString("Close window", comment: ""))
     var minimizeButton = TrafficLightButton(.miniaturize, NSLocalizedString("Minimize/Deminimize window", comment: ""))
     var maximizeButton = TrafficLightButton(.fullscreen, NSLocalizedString("Fullscreen/Defullscreen window", comment: ""))
+    var newSpaceButton = TrafficLightButton(.newSpace, NSLocalizedString("Send to new Space", comment: ""))
+    var lastSpaceButton = TrafficLightButton(.lastSpace, NSLocalizedString("Move to last Space", comment: ""))
     var isShowingWindowControls = false
     weak var scrollView: ScrollView?
     var previousTarget: TileView?
@@ -14,7 +18,9 @@ class TileOverView: FlippedView {
     private var blankZoneLayers = [CAShapeLayer]()
     private var isDraggingWindow = false
 
-    var windowControlButtons: [TrafficLightButton] { [quitButton, closeButton, minimizeButton, maximizeButton] }
+    private var leadingControlButtons: [TrafficLightButton] { [quitButton, closeButton, minimizeButton, maximizeButton] }
+    private var trailingControlButtons: [TrafficLightButton] { [newSpaceButton, lastSpaceButton] }
+    var windowControlButtons: [TrafficLightButton] { leadingControlButtons + trailingControlButtons }
 
     // periphery:ignore - AppKit private overrides, found by the ObjC runtime rather than called
     @objc func _windowChangedKeyState() {}
@@ -164,10 +170,13 @@ class TileOverView: FlippedView {
             x: view.frame.origin.x + view.thumbnail.frame.origin.x,
             y: view.frame.origin.y + view.thumbnail.frame.origin.y
         )
-        let thumbnailWidth = view.thumbnail.frame.width
-        var xOffset = CGFloat(3)
-        var yOffset = CGFloat(2)
-        for button in windowControlButtons {
+        let layout = CardSpaceButtons.layout(thumbnailWidth: view.thumbnail.frame.width,
+            leadingCount: leadingControlButtons.count, trailingCount: trailingControlButtons.count,
+            buttonSize: TrafficLightButton.size, spacing: TrafficLightButton.spacing,
+            margin: TileOverView.controlsMargin, top: TileOverView.controlsTop)
+        let canMove = CardSpaceButtons.canMove(isWindowlessApp: window.isWindowlessApp, isFullscreen: window.isFullscreen,
+            hasWindowId: window.cgWindowId != nil)
+        for (button, origin) in zip(leadingControlButtons, layout.leading) {
             let shouldHide =
                 (button.type == .quit && !window.application.canBeQuit()) ||
                 (button.type == .close && !window.canBeClosed()) ||
@@ -175,12 +184,13 @@ class TileOverView: FlippedView {
             if button.isHidden != shouldHide {
                 button.isHidden = shouldHide
             }
-            assignIfDifferent(&button.frame.origin, NSPoint(x: thumbnailOrigin.x + xOffset, y: thumbnailOrigin.y + yOffset))
-            xOffset += TrafficLightButton.size + TrafficLightButton.spacing
-            if xOffset + TrafficLightButton.size > thumbnailWidth {
-                xOffset = 3
-                yOffset += TrafficLightButton.size + TrafficLightButton.spacing
+            assignIfDifferent(&button.frame.origin, NSPoint(x: thumbnailOrigin.x + origin.x, y: thumbnailOrigin.y + origin.y))
+        }
+        for (button, origin) in zip(trailingControlButtons, layout.trailing) {
+            if button.isHidden != !canMove {
+                button.isHidden = !canMove
             }
+            assignIfDifferent(&button.frame.origin, NSPoint(x: thumbnailOrigin.x + origin.x, y: thumbnailOrigin.y + origin.y))
         }
     }
 

@@ -64,7 +64,9 @@
 /* No comment provided by engineer. */
 /* No comment provided by engineer. */
 "Mouse exit" = "Thoát bằng chuột";
+"Move to last Space" = "Di chuyển đến Không gian cuối cùng";
 "Right click" = "Nhấp chuột phải";
+"Send to new Space" = "Gửi đến Không gian mới";
 "Trigger mode" = "Chế độ kích hoạt";
 "and press" = "và nhấn";
 "Animations" = "Hoạt ảnh";

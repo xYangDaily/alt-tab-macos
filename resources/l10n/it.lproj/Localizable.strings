@@ -64,7 +64,9 @@
 /* No comment provided by engineer. */
 /* No comment provided by engineer. */
 "Mouse exit" = "Chiusura con il mouse";
+"Move to last Space" = "Sposta nell'ultimo Spazio";
 "Right click" = "Clic destro";
+"Send to new Space" = "Invia a un nuovo Spazio";
 "Trigger mode" = "Modalità di attivazione";
 "and press" = "e premi";
 "Animations" = "Animazioni";

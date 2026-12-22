@@ -64,7 +64,9 @@
 /* No comment provided by engineer. */
 /* No comment provided by engineer. */
 "Mouse exit" = "마우스로 닫기";
+"Move to last Space" = "마지막 Space로 이동";
 "Right click" = "오른쪽 클릭";
+"Send to new Space" = "새 Space로 보내기";
 "Trigger mode" = "트리거 모드";
 "and press" = "그리고 누르기";
 "Animations" = "애니메이션";

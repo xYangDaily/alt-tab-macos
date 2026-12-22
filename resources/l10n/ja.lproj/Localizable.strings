@@ -64,7 +64,9 @@
 /* No comment provided by engineer. */
 /* No comment provided by engineer. */
 "Mouse exit" = "マウスで終了";
+"Move to last Space" = "最後の Space へ移動";
 "Right click" = "右クリック";
+"Send to new Space" = "新規 Space へ送る";
 "Trigger mode" = "トリガーモード";
 "and press" = "を押す";
 "Animations" = "アニメーション";

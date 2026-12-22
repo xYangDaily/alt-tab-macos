@@ -35,6 +35,10 @@ class TrafficLightButton: NSButton {
             window_?.close()
         } else if (type == .quit) {
             window_?.application.quit()
+        } else if (type == .newSpace) {
+            window_?.sendToNewSpace()
+        } else if (type == .lastSpace) {
+            window_?.moveToLastSpace()
         }
     }
 
@@ -104,6 +108,22 @@ class TrafficLightButton: NSButton {
                 NSColor(red: 0.302, green: 0, blue: 0, alpha: 1)
             )
         }
+        if type == .newSpace {
+            return (
+                NSGradient(starting: NSColor(red: 0.20, green: 0.62, blue: 1, alpha: 1),
+                    ending: NSColor(red: 0.14, green: 0.56, blue: 0.98, alpha: 1))!,
+                NSColor(red: 0.10, green: 0.45, blue: 0.86, alpha: 1),
+                NSColor(red: 0, green: 0.17, blue: 0.45, alpha: 1)
+            )
+        }
+        if type == .lastSpace {
+            return (
+                NSGradient(starting: NSColor(red: 0.25, green: 0.80, blue: 0.85, alpha: 1),
+                    ending: NSColor(red: 0.20, green: 0.76, blue: 0.82, alpha: 1))!,
+                NSColor(red: 0.15, green: 0.62, blue: 0.68, alpha: 1),
+                NSColor(red: 0, green: 0.28, blue: 0.32, alpha: 1)
+            )
+        }
         return (
             NSGradient(starting: NSColor(red: 0.74, green: 0.32, blue: 1, alpha: 1),
                 ending: NSColor(red: 0.77, green: 0.35, blue: 1, alpha: 1))!,
@@ -165,6 +185,29 @@ class TrafficLightButton: NSButton {
             symbol.lineWidth = 1
             lineColor.setStroke()
             symbol.stroke()
+        } else if (type == .newSpace) {
+            symbol.move(to: NSMakePoint(bounds.width * 0.32, bounds.height * 0.5))
+            symbol.line(to: NSMakePoint(bounds.width * 0.68, bounds.height * 0.5))
+            symbol.move(to: NSMakePoint(bounds.width * 0.5, bounds.height * 0.32))
+            symbol.line(to: NSMakePoint(bounds.width * 0.5, bounds.height * 0.68))
+            symbol.lineWidth = 1.4
+            symbol.lineCapStyle = .round
+            lineColor.setStroke()
+            symbol.stroke()
+        } else if (type == .lastSpace) {
+            // arrow into a bar: the window goes to the last desktop
+            symbol.move(to: NSMakePoint(bounds.width * 0.24, bounds.height * 0.5))
+            symbol.line(to: NSMakePoint(bounds.width * 0.60, bounds.height * 0.5))
+            symbol.move(to: NSMakePoint(bounds.width * 0.44, bounds.height * 0.34))
+            symbol.line(to: NSMakePoint(bounds.width * 0.60, bounds.height * 0.5))
+            symbol.line(to: NSMakePoint(bounds.width * 0.44, bounds.height * 0.66))
+            symbol.move(to: NSMakePoint(bounds.width * 0.74, bounds.height * 0.30))
+            symbol.line(to: NSMakePoint(bounds.width * 0.74, bounds.height * 0.70))
+            symbol.lineWidth = 1.2
+            symbol.lineCapStyle = .round
+            symbol.lineJoinStyle = .round
+            lineColor.setStroke()
+            symbol.stroke()
         } else if (type == .quit) {
             let mouthAngle = CGFloat(80) / 2
             symbol.appendArc(
@@ -189,6 +232,8 @@ enum TrafficLightButtonType {
     case close
     case miniaturize
     case fullscreen
+    case newSpace
+    case lastSpace
 }
 
 // experiment: use actual buttons from OS through standardWindowButton

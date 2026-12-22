@@ -594,6 +594,9 @@
 "Move to Applications folder?" = "Move to Applications folder?";
 
 /* No comment provided by engineer. */
+"Move to last Space" = "Move to last Space";
+
+/* No comment provided by engineer. */
 "Multiple screens" = "Multiple screens";
 
 /* No comment provided by engineer. */
@@ -808,6 +811,9 @@
 
 /* Menubar option */
 "Send feedback" = "Send feedback";
+
+/* No comment provided by engineer. */
+"Send to new Space" = "Send to new Space";
 
 /* No comment provided by engineer. */
 "Sending…" = "Sending…";

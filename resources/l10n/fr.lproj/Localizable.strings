@@ -64,7 +64,9 @@
 /* No comment provided by engineer. */
 /* No comment provided by engineer. */
 "Mouse exit" = "Quitter à la souris";
+"Move to last Space" = "Déplacer vers le dernier Bureau";
 "Right click" = "Clic droit";
+"Send to new Space" = "Envoyer vers un nouveau Bureau";
 "Trigger mode" = "Mode de déclenchement";
 "and press" = "et appuyer sur";
 "Animations" = "Animations";

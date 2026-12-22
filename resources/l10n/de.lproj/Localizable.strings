@@ -64,7 +64,9 @@
 /* No comment provided by engineer. */
 /* No comment provided by engineer. */
 "Mouse exit" = "Beenden per Maus";
+"Move to last Space" = "An letzten Space verschieben";
 "Right click" = "Rechtsklick";
+"Send to new Space" = "An neuen Space senden";
 "Trigger mode" = "Auslösemodus";
 "and press" = "und drücken";
 "Animations" = "Animationen";

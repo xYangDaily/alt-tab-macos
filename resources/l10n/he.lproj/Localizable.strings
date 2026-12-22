@@ -64,7 +64,9 @@
 /* No comment provided by engineer. */
 /* No comment provided by engineer. */
 "Mouse exit" = "יציאה בעזרת העכבר";
+"Move to last Space" = "העבר למרחב האחרון";
 "Right click" = "קליק ימני";
+"Send to new Space" = "שלח למרחב חדש";
 "Trigger mode" = "מצב הפעלה";
 "and press" = "ולחץ על";
 "Animations" = "אנימציות";

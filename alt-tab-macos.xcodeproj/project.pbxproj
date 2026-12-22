@@ -70,6 +70,9 @@
 		5C5A1100000000000000D002 /* WindowServerQuery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C5A1100000000000000D001 /* WindowServerQuery.swift */; };
 		5C5A1100000000000000F002 /* WindowElementAcquisition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C5A1100000000000000F001 /* WindowElementAcquisition.swift */; };
 		5EA8E110000000000000DA02 /* DragAndDropResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EA8E110000000000000DA01 /* DragAndDropResolver.swift */; };
+		7A11CE000000000000000002 /* CardSpaceButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A11CE000000000000000001 /* CardSpaceButtons.swift */; };
+		7A11CE000000000000000003 /* CardSpaceButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A11CE000000000000000001 /* CardSpaceButtons.swift */; };
+		7A11CE000000000000000012 /* CardSpaceButtonsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A11CE000000000000000011 /* CardSpaceButtonsTests.swift */; };
 		5E0A0005000000000000DA1E /* SpaceSlotView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E0A0005000000000000DA0E /* SpaceSlotView.swift */; };
 		5E0A0006000000000000DA2E /* SpaceTitleBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E0A0006000000000000DA1E /* SpaceTitleBar.swift */; };
 		5E0A0007000000000000DA2E /* SpaceAddButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E0A0007000000000000DA1E /* SpaceAddButton.swift */; };
@@ -579,6 +582,8 @@
 		5C5A1100000000000000D001 /* WindowServerQuery.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WindowServerQuery.swift; sourceTree = "<group>"; };
 		5C5A1100000000000000F001 /* WindowElementAcquisition.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WindowElementAcquisition.swift; sourceTree = "<group>"; };
 		5EA8E110000000000000DA01 /* DragAndDropResolver.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DragAndDropResolver.swift; sourceTree = "<group>"; };
+		7A11CE000000000000000001 /* CardSpaceButtons.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CardSpaceButtons.swift; sourceTree = "<group>"; };
+		7A11CE000000000000000011 /* CardSpaceButtonsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CardSpaceButtonsTests.swift; sourceTree = "<group>"; };
 		5E0A0005000000000000DA0E /* SpaceSlotView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SpaceSlotView.swift; sourceTree = "<group>"; };
 		5E0A0006000000000000DA1E /* SpaceTitleBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpaceTitleBar.swift; sourceTree = "<group>"; };
 		5E0A0007000000000000DA1E /* SpaceAddButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpaceAddButton.swift; sourceTree = "<group>"; };
@@ -1788,6 +1793,8 @@
 				5E0A0006000000000000DA1E /* SpaceTitleBar.swift */,
 				5E0A0007000000000000DA1E /* SpaceAddButton.swift */,
 				5EA8E110000000000000DA11 /* DragAndDropResolverTests.swift */,
+				7A11CE000000000000000001 /* CardSpaceButtons.swift */,
+				7A11CE000000000000000011 /* CardSpaceButtonsTests.swift */,
 			);
 			path = "main-window";
 			sourceTree = "<group>";
@@ -2289,6 +2296,8 @@
 				5EA8E110000000000000F203 /* SchedulingPolicy.swift in Sources */,
 				5EA8E110000000000000F212 /* SchedulingPolicyTests.swift in Sources */,
 				5EA8E110000000000000DA03 /* DragAndDropResolver.swift in Sources */,
+				7A11CE000000000000000003 /* CardSpaceButtons.swift in Sources */,
+				7A11CE000000000000000012 /* CardSpaceButtonsTests.swift in Sources */,
 				60106010000000000000DA03 /* HoverMovement.swift in Sources */,
 				5EA8E110000000000000DA12 /* DragAndDropResolverTests.swift in Sources */,
 				60106010000000000000DA12 /* HoverMovementTests.swift in Sources */,
@@ -2540,6 +2549,7 @@
 				D04BAD2A7F2E8BF64EE982E9 /* TextArea.swift in Sources */,
 				D04BA11E56383D082D7BE5A5 /* TilesView.swift in Sources */,
 				5EA8E110000000000000DA02 /* DragAndDropResolver.swift in Sources */,
+				7A11CE000000000000000002 /* CardSpaceButtons.swift in Sources */,
 				5E0A0005000000000000DA1E /* SpaceSlotView.swift in Sources */,
 				5E0A0006000000000000DA2E /* SpaceTitleBar.swift in Sources */,
 				5E0A0007000000000000DA2E /* SpaceAddButton.swift in Sources */,

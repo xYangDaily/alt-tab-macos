@@ -64,7 +64,9 @@
 /* No comment provided by engineer. */
 /* No comment provided by engineer. */
 "Mouse exit" = "Keluar dengan mouse";
+"Move to last Space" = "Pindahkan ke Ruang Terakhir";
 "Right click" = "Klik kanan";
+"Send to new Space" = "Kirim ke Ruang Baru";
 "Trigger mode" = "Mode pemicu";
 "and press" = "lalu tekan";
 "Animations" = "Animasi";

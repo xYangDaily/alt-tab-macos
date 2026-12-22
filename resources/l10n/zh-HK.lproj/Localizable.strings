@@ -64,7 +64,9 @@
 /* No comment provided by engineer. */
 /* No comment provided by engineer. */
 "Mouse exit" = "滑鼠退出";
+"Move to last Space" = "移至最後一個空間";
 "Right click" = "右鍵";
+"Send to new Space" = "傳送到新空間";
 "Trigger mode" = "觸發模式";
 "and press" = "並按下";
 "Animations" = "動畫";

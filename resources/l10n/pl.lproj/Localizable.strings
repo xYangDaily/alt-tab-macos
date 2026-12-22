@@ -64,7 +64,9 @@
 /* No comment provided by engineer. */
 /* No comment provided by engineer. */
 "Mouse exit" = "Zamknij myszą";
+"Move to last Space" = "Przenieś do ostatniej Przestrzeni";
 "Right click" = "Prawy przycisk";
+"Send to new Space" = "Wyślij do nowej Przestrzeni";
 "Trigger mode" = "Tryb wyzwalania";
 "and press" = "i naciśnij";
 "Animations" = "Animacje";

@@ -64,7 +64,9 @@
 /* No comment provided by engineer. */
 /* No comment provided by engineer. */
 "Mouse exit" = "鼠标退出";
+"Move to last Space" = "移到最后一个桌面";
 "Right click" = "右键";
+"Send to new Space" = "发送到新桌面";
 "Trigger mode" = "触发模式";
 "and press" = "然后按";
 "Animations" = "动画";
