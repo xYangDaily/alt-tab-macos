@@ -4,7 +4,7 @@
 
 ## Summary
 
-`PreferencesMigrations` upgrades a user's stored `UserDefaults` from an older AltTab version to the current schema. It runs once per launch (`migratePreferences()`), comparing the stored `preferencesVersion` to the app version and applying each registered migration whose version threshold the stored version is at or below. Most migrations are small, self-contained `UserDefaults` transforms (rename a key, remap an index, split one key into two, convert a Bool string to an enum index).
+`PreferencesMigrations` upgrades a user's stored `UserDefaults` from an older AltTab version to the current schema. It runs at launch (`migratePreferences()`), comparing the stored `preferencesVersion` to the app version and applying each registered migration whose version threshold the stored version is at or below, but only when the stored version is strictly older. Re-running migrations on the same version would rewrite current data as legacy (for example `migrateShortcutIndexes` resets a user's added shortcuts to 3). Most migrations are small, self-contained `UserDefaults` transforms (rename a key, remap an index, split one key into two, convert a Bool string to an enum index).
 
 **Why this is the highest-value safety net:** these run on every upgrade against real users' data. A mistake silently corrupts settings for the entire installed base — and there's no UI signal when it goes wrong. The tests pin each transform's exact input→output.
 
@@ -30,6 +30,7 @@ Mirrors `PreferencesMigrationsTests.swift` 1:1.
 - **testVersionGatingRunsForEqualVersion** — stored == threshold → runs.
 - **testVersionGatingSkipsForNewerStoredVersion** — stored `11.0.0` > `10.13.0` → skipped.
 - **testVersionGatingUsesNumericCompareNotLexical** — stored `9.0.0` < `10.0.0` numerically → runs (guards the `.numeric` option).
+- **testEqualStoredVersionDoesNotRerunMigrations** — stored equals current app version → `migratePreferences()` applies nothing: `shortcutCount` keeps 4 and a suffix-4 gesture key is not moved to suffix 10. Prevents debug/local builds (version `1`) from resetting added shortcuts on every restart.
 
 ### B. Grouping moved global → per-shortcut
 - **testGroupingCopiesGlobalShowAppsOrWindowsToPerShortcutKeysAndRemovesGlobal** — global value lands in `showAppsOrWindows2…10`; the global key is removed (slot 0 ends nil — the documented quirk).

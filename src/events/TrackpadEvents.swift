@@ -16,12 +16,14 @@ class TrackpadEvents {
     /// point slowly and deliberately), no CPU spike anywhere, and "disabling Gestures fixes it" — which the
     /// reporter confirmed. Listening costs the WindowServer nothing: it hands us a copy and moves on.
     private static var detectTap: CFMachPort!
+    private static var detectTapSource: CFRunLoopSource?
     /// Absorption. This one IS active, because returning nil is the only way to keep the focused app from
     /// also acting on the gesture — but it is enabled only while absorbing is possible: the switcher is
     /// open, or enough fingers are down to trigger. Outside that, nothing in `touchEventHandler` can ever
     /// return true (verified by reading every path: absorb happens when the session is active, or on the
     /// single event that fires the trigger), so being absent from the stream changes no behaviour.
     private static var absorbTap: CFMachPort!
+    private static var absorbTapSource: CFRunLoopSource?
     private static var absorbTapEnabled = false
     /// Whether the detection pass wants the current gesture swallowed. Written by `touchEventHandler` and
     /// read by `absorbTap`'s callback — both on the tap thread — and also cleared from main when the
@@ -50,17 +52,45 @@ class TrackpadEvents {
     static func toggle(_ enabled: Bool) {
         guard enabled != shouldBeEnabled else { return }
         shouldBeEnabled = enabled
-        if let detectTap {
-            CGEvent.tapEnable(tap: detectTap, enable: enabled)
+        guard enabled else {
+            if let detectTap, CFMachPortIsValid(detectTap) { CGEvent.tapEnable(tap: detectTap, enable: false) }
+            // The absorbing tap follows the gesture, not the preference: with gestures off nothing can ever ask
+            // for absorption, so leaving it out of the stream is both correct and one less active tap.
+            setAbsorbTapEnabled(false)
+            return
         }
-        // The absorbing tap follows the gesture, not the preference: with gestures off nothing can ever ask
-        // for absorption, so leaving it out of the stream is both correct and one less active tap.
-        if !enabled { setAbsorbTapEnabled(false) }
+        guard tapsAreValid() else {
+            reconnect()
+            return
+        }
+        CGEvent.tapEnable(tap: detectTap, enable: true)
     }
 
+    /// macOS disables taps on sleep and on a callback timeout (#5723); put a disabled one back, and rebuild the
+    /// pair when the port is invalid or gone. A tap left silently dead while `tapIsEnabled` still reports true
+    /// is not visible here, so wake calls `reconnect()` instead.
     static func reEnableTapIfNeeded() {
-        if CGEvent.reEnableTapIfNeeded(detectTap, wanted: shouldBeEnabled) {
-            Logger.warning { "" }
+        BackgroundWork.keyboardAndMouseAndTrackpadEventsThread?.async {
+            guard shouldBeEnabled == true else { return }
+            guard tapsAreValid() else {
+                rebuildTaps()
+                return
+            }
+            if CGEvent.reEnableTapIfNeeded(detectTap, wanted: true) {
+                Logger.warning { "re-enabled disabled trackpad detect tap" }
+            }
+            if absorbTapEnabled, CGEvent.reEnableTapIfNeeded(absorbTap, wanted: true) {
+                Logger.warning { "re-enabled disabled trackpad absorb tap" }
+            }
+        }
+    }
+
+    /// Build a fresh pair of taps. After sleep/wake macOS can leave the old registration silent while
+    /// `tapIsEnabled` still reports true (#4548, #6024), so re-enabling the same port is not enough.
+    static func reconnect() {
+        BackgroundWork.keyboardAndMouseAndTrackpadEventsThread?.async {
+            guard shouldBeEnabled == true else { return }
+            rebuildTaps()
         }
     }
 
@@ -82,6 +112,11 @@ class TrackpadEvents {
     }
 
     private static func observe_() {
+        guard let taps = createTaps() else { StartupRecovery.failed("trackpad"); return }
+        installTaps(taps, detectEnabled: false, absorbEnabled: false)
+    }
+
+    private static func createTaps() -> (absorb: CFMachPort, detect: CFMachPort)? {
         // CGEvent.tapCreate returns null if ensureAccessibilityCheckboxIsChecked() didn't pass
         // ORDER MATTERS, and it is decided by `tapCreate` order, not by when the runloop source is added
         // (measured on macOS 26.5 with two taps at the same point: the one created SECOND runs FIRST, and
@@ -89,21 +124,87 @@ class TrackpadEvents {
         // the detecting tap writes, so detection has to run first — i.e. be created LAST. Created the
         // other way round, `absorbGestures` was always one event stale, which would leak precisely the
         // event that fires the trigger.
-        absorbTap = CGEvent.createInputTap(control: "trackpad",
+        let absorb = CGEvent.createInputTap(control: "trackpad",
             tap: .cghidEventTap,
             options: .defaultTap,
             eventsOfInterest: NSEvent.EventTypeMask.gesture.rawValue,
             callback: absorbEvent)
-        detectTap = CGEvent.createInputTap(control: "trackpad-detect",
+        let detect = CGEvent.createInputTap(control: "trackpad-detect",
             tap: .cghidEventTap, // we need raw data
             options: .listenOnly, // see `detectTap`: an active tap here gates the cursor on us (#5911)
             eventsOfInterest: NSEvent.EventTypeMask.gesture.rawValue,
             callback: handleEvent)
-        guard let detectTap, let absorbTap else { StartupRecovery.failed("trackpad"); return }
-        CGEvent.tapEnable(tap: absorbTap, enable: false)
-        for tap in [absorbTap, detectTap] {
-            let runLoopSource = CFMachPortCreateRunLoopSource(nil, tap, 0)
-            CFRunLoopAddSource(BackgroundWork.keyboardAndMouseAndTrackpadEventsThread.runLoop, runLoopSource, .commonModes)
+        guard let absorb, let detect else { return nil }
+        return (absorb, detect)
+    }
+
+    private static func installTaps(_ taps: (absorb: CFMachPort, detect: CFMachPort),
+                                    detectEnabled: Bool, absorbEnabled: Bool) {
+        absorbTap = taps.absorb
+        detectTap = taps.detect
+        CFMachPortSetInvalidationCallBack(taps.absorb, tapInvalidated)
+        CFMachPortSetInvalidationCallBack(taps.detect, tapInvalidated)
+        absorbTapSource = CFMachPortCreateRunLoopSource(nil, taps.absorb, 0)
+        detectTapSource = CFMachPortCreateRunLoopSource(nil, taps.detect, 0)
+        if let runLoop = BackgroundWork.keyboardAndMouseAndTrackpadEventsThread.runLoop {
+            CFRunLoopAddSource(runLoop, absorbTapSource, .commonModes)
+            CFRunLoopAddSource(runLoop, detectTapSource, .commonModes)
+        }
+        CGEvent.tapEnable(tap: taps.absorb, enable: absorbEnabled)
+        CGEvent.tapEnable(tap: taps.detect, enable: detectEnabled)
+        absorbTapEnabled = absorbEnabled
+        absorbGestures = false
+    }
+
+    private static func detachTaps() {
+        if let runLoop = BackgroundWork.keyboardAndMouseAndTrackpadEventsThread?.runLoop {
+            for source in [absorbTapSource, detectTapSource].compactMap({ $0 }) {
+                CFRunLoopRemoveSource(runLoop, source, .commonModes)
+            }
+        }
+        absorbTapSource = nil
+        detectTapSource = nil
+        let oldAbsorb = absorbTap
+        let oldDetect = detectTap
+        absorbTap = nil
+        detectTap = nil
+        absorbTapEnabled = false
+        absorbGestures = false
+        if let oldAbsorb { CFMachPortInvalidate(oldAbsorb) }
+        if let oldDetect { CFMachPortInvalidate(oldDetect) }
+    }
+
+    private static func rebuildTaps() {
+        guard shouldBeEnabled == true else { return }
+        let absorbWanted = SwitcherSession.isActive
+        detachTaps()
+        guard let taps = createTaps() else {
+            Logger.error { "could not recreate trackpad taps" }
+            return
+        }
+        let detectEnabled = shouldBeEnabled == true
+        installTaps(taps, detectEnabled: detectEnabled, absorbEnabled: detectEnabled && absorbWanted)
+        if !absorbWanted {
+            NavigationSwipeDetector.reset()
+            triggerKernels.removeAll()
+        }
+        Logger.warning { "rebuilt trackpad taps" }
+    }
+
+    private static func tapsAreValid() -> Bool {
+        guard let detectTap, let absorbTap else { return false }
+        return CFMachPortIsValid(detectTap) && CFMachPortIsValid(absorbTap)
+    }
+
+    /// macOS can invalidate a tap's mach port outright (after sleep/wake or long uptime); an invalidated
+    /// port cannot be re-enabled, so build a new pair. Our own `detachTaps` invalidates the old ports too,
+    /// hence the identity check: only the pair still installed here needs replacing.
+    private static let tapInvalidated: CFMachPortInvalidationCallBack = { port, _ in
+        guard let port, let thread = BackgroundWork.keyboardAndMouseAndTrackpadEventsThread else { return }
+        thread.async {
+            guard shouldBeEnabled == true, port === detectTap || port === absorbTap else { return }
+            Logger.warning { "trackpad tap invalidated; rebuilding" }
+            rebuildTaps()
         }
     }
 
@@ -126,7 +227,7 @@ class TrackpadEvents {
             // Named at INFO for the same reason as in `KeyboardEvents`: a dead gesture tap looks exactly
             // like #5137 from the outside, and nothing in the log used to say a tap had died.
             Logger.info { "absorb tap disabled \(type == .tapDisabledByTimeout ? "byTimeout" : "byUserInput") wanted:\(absorbTapEnabled)" }
-            if absorbTapEnabled { CGEvent.tapEnable(tap: absorbTap!, enable: true) }
+            if absorbTapEnabled, let absorbTap { CGEvent.tapEnable(tap: absorbTap, enable: true) }
         }
         return Unmanaged.passUnretained(cgEvent)
     }
@@ -137,10 +238,10 @@ class TrackpadEvents {
         if type.rawValue == NSEvent.EventType.gesture.rawValue {
             absorbGestures = touchEventHandler(cgEvent)
         } else if type == .tapDisabledByUserInput || type == .tapDisabledByTimeout {
-            // This is the tap that detects gestures at all: if it stays down, gestures are simply gone
-            // and the only cure is relaunching AltTab. Say so in the log (#5137).
+            // This is the tap that detects gestures at all: if it stays down, gestures are gone. Record the
+            // cause (#5137), re-enable it, and let `tapInvalidated` rebuild if macOS discarded the port.
             Logger.info { "detect tap disabled \(type == .tapDisabledByTimeout ? "byTimeout" : "byUserInput") wanted:\(shouldBeEnabled == true)" }
-            if shouldBeEnabled { CGEvent.tapEnable(tap: detectTap!, enable: true) }
+            if shouldBeEnabled == true, let detectTap { CGEvent.tapEnable(tap: detectTap, enable: true) }
         }
         return Unmanaged.passUnretained(cgEvent)
     }

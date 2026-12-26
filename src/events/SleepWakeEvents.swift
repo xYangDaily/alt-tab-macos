@@ -12,6 +12,9 @@ class SleepWakeEvents {
     // periphery:ignore:parameters notification - NotificationCenter selector signature
     @objc private static func handleWake(_ notification: Notification) {
         Logger.info { "" }
+        // The gesture taps are rebuilt, not just re-enabled: sleep can leave the old registration silent
+        // while `tapIsEnabled` still says true (#4548, #6024).
+        TrackpadEvents.reconnect()
         reEnableAllTaps()
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { reEnableAllTaps() }
         AxObserverRegistry.shared.recoverAll(.wake)

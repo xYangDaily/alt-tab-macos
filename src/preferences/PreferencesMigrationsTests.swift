@@ -58,6 +58,16 @@ final class PreferencesMigrationsTests: XCTestCase {
         XCTAssertTrue(PreferencesMigrations.shouldRun("9.0.0", "10.0.0"))
     }
 
+    func testEqualStoredVersionDoesNotRerunMigrations() {
+        defaults.set("99.99.99", forKey: "preferencesVersion")
+        defaults.set("4", forKey: "shortcutCount")
+        defaults.set("X", forKey: "nextWindowGesture4")
+        PreferencesMigrations.migratePreferences()
+        XCTAssertEqual(defaults.string(forKey: "shortcutCount"), "4")
+        XCTAssertEqual(defaults.string(forKey: "nextWindowGesture4"), "X")
+        XCTAssertNil(defaults.string(forKey: "nextWindowGesture10"))
+    }
+
     // MARK: - B. Grouping moved global -> per-shortcut
 
     func testGroupingCopiesGlobalShowAppsOrWindowsToPerShortcutKeysAndPreservesBase() {
